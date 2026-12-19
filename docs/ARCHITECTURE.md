@@ -1,0 +1,32 @@
+# Arquitectura
+
+## Estilo arquitectónico
+
+- **Estilo** — [Estilo elegido y motivo de la elección.]
+- **Componentes** — [Componentes principales y responsabilidad de cada uno.]
+
+## Mapa de carpetas
+
+| Ruta | Responsabilidad |
+| --- | --- |
+| [Ruta principal] | [Qué contiene y qué responsabilidad tiene.] |
+
+## Dependencias e importaciones
+
+- **Dirección permitida** — `[carpeta que importa] → [carpeta que puede importar]`.
+- **Importaciones prohibidas** — `[carpeta que importa] → [carpeta que queda fuera de su frontera]`.
+
+## Fronteras de seguridad
+
+- **Autenticación** — [Dónde se verifica la identidad y en qué puntos de entrada.]
+- **Autorización** — [Dónde se comprueban los permisos sobre cada acción y recurso protegido.]
+- **Secretos** — [Dónde se almacenan, cómo se inyectan y qué componentes pueden leerlos.]
+
+## Comandos de verificación
+
+Registra los comandos exactos del stack y el directorio desde el que se ejecutan.
+
+| Verificación | Directorio de ejecución | Comando |
+| --- | --- | --- |
+| `verify` | [Ruta] | `[comando real]` |
+| `security-scan` | [Ruta] | `[comando real]` |

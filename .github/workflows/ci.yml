@@ -1,0 +1,40 @@
+name: CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      # Adapta la preparación al gestor y al stack de tu proyecto.
+      - name: Instalar dependencias de npm
+        if: ${{ hashFiles('package-lock.json', 'npm-shrinkwrap.json') != '' }}
+        run: npm ci
+
+      - name: Verificar
+        run: bash scripts/verify.sh
+
+  security:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Instalar sensores de seguridad
+        run: |
+          GOBIN="$RUNNER_TEMP/harness-bin" go install github.com/zricethezav/gitleaks/v8@v8.30.0
+          python3 -m venv "$RUNNER_TEMP/harness-security"
+          "$RUNNER_TEMP/harness-security/bin/python" -m pip install semgrep==1.189.0 pip-audit==2.10.1
+          printf '%s\n' "$RUNNER_TEMP/harness-bin" "$RUNNER_TEMP/harness-security/bin" >> "$GITHUB_PATH"
+
+      - name: Revisar seguridad
+        run: bash scripts/security-scan.sh
