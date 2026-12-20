@@ -1,10 +1,10 @@
 # Spec del corte [ID] — [Nombre]
 
-Define el comportamiento observable, los límites y cómo verificarlos. Revisa el código existente antes de fijar nombres internos de funciones o decisiones de implementación.
+En un corte estándar conserva solo los apartados aplicables. Vincula reglas existentes en vez de copiarlas.
 
-## Objetivo
+## Contexto y objetivo
 
-[Quién necesita el cambio y qué resultado debe poder obtener.]
+[Qué ocurre hoy, a quién afecta y qué resultado necesita.]
 
 ## Alcance incluido
 
@@ -33,3 +33,4 @@ Define el comportamiento observable, los límites y cómo verificarlos. Revisa e
 ## Criterios de aceptación
 
 - [ ] **CA-01** — Dado [estado inicial], al [acción], se observa [resultado verificable].
+- [ ] **CA-02** — Ante [error o rechazo], se muestra [resultado] y los datos quedan [estado esperado].

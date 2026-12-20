@@ -31,3 +31,11 @@
 1. [Destino, acceso requerido y artefacto o versión que se desplegará.]
 2. [Comando o acción exacta de despliegue y orden de las migraciones, si aplican.]
 3. [Comando o URL de verificación y resultado esperado.]
+
+## Operación y reversión
+
+- **Detección** — [Dónde consultar errores y métricas, umbral de alerta y quién responde.]
+- **Reversión** — [Cuándo detener el despliegue, cómo restaurar la versión anterior y cómo comprobar el servicio.]
+- **Datos** — [Si aplica, compatibilidad de las migraciones, respaldo y última prueba de restauración.]
+
+Usa la [lista de producción](produccion.md) para decidir si la versión puede publicarse.
