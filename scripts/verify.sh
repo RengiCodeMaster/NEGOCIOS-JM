@@ -3,41 +3,65 @@ set -euo pipefail
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 
-npm_tasks=''
-if [[ -f package.json ]]; then
-  if ! command -v node >/dev/null 2>&1 || ! command -v npm >/dev/null 2>&1; then
-    printf 'Error: instala Node.js y npm según docs/ARCHITECTURE.md.\n' >&2
-    exit 1
-  fi
-  npm_tasks=$(node -p '
-    const scripts = require("./package.json").scripts || {};
-    ["typecheck", "lint", "test:unit"]
-      .filter((name) => typeof scripts[name] === "string" && scripts[name].trim())
-      .join(" ")
-  ')
-fi
-
-run_check() {
-  local label=$1 npm_task=$2 python_hint=$3
-  printf '\n== %s ==\n' "$label"
-  if [[ " $npm_tasks " == *" $npm_task "* ]]; then
-    npm run "$npm_task"
-  else
-    printf 'Sin configurar: registra el comando de %s en docs/ARCHITECTURE.md (Comandos de verificación) y conéctalo en este bloque.\n' "$label"
-    if [[ -f package.json ]]; then
-      printf 'Node.js: puedes definir el script "%s" en package.json.\n' "$npm_task"
-    fi
-  fi
-  if [[ -f pyproject.toml ]]; then
-    printf 'Python (sugerencia): %s\n' "$python_hint"
-  fi
+fail() {
+  printf 'Error: %s\n' "$1" >&2
+  exit 1
 }
 
-# Typecheck
-run_check 'Typecheck' 'typecheck' 'configura mypy y ejecuta mypy sobre los módulos del proyecto.'
+release=false
+if [[ $# == 1 && $1 == --release ]]; then
+  release=true
+elif [[ $# != 0 ]]; then
+  fail 'Uso: bash scripts/verify.sh [--release]'
+fi
 
-# Lint/Arquitectura
-run_check 'Lint/Arquitectura' 'lint' 'usa ruff check . e incorpora las reglas de dependencias del proyecto.'
+# También se comprueba la plantilla antes de que exista una app.
+for file in scripts/verify.sh scripts/security-scan.sh .githooks/pre-commit; do
+  bash -n "$file"
+done
+[[ -s AGENTS.md && $(awk 'END {print NR}' AGENTS.md) -lt 80 ]] || fail 'AGENTS.md debe tener de 1 a 79 líneas.'
+while IFS='()' read -r _ path _; do
+  [[ $path == *://* || -f ${path%%#*} ]] || fail "Enlace roto en AGENTS.md: $path"
+done < <(grep -oE '\]\([^)]+\)' AGENTS.md)
 
-# Tests unitarios rápidos
-run_check 'Tests unitarios rápidos' 'test:unit' 'usa pytest -q tests/unit.'
+if [[ ! -f package.json && ! -f pyproject.toml && ! -f requirements.txt ]]; then
+  if $release || [[ -d src || -d app || -d apps ]]; then
+    fail 'Falta configurar la verificación de la app. Adapta scripts/verify.sh al stack.'
+  fi
+  printf 'Plantilla validada. No se ejecutaron pruebas de aplicación.\n'
+  exit 0
+fi
+
+if [[ -f package.json ]]; then
+  tasks=(typecheck lint test:unit)
+  if $release; then
+    tasks+=(build test:e2e)
+  fi
+  node -e '
+    const scripts = require("./package.json").scripts || {};
+    const missing = process.argv.slice(1).filter(key =>
+      typeof scripts[key] !== "string" || !scripts[key].trim());
+    if (missing.length) {
+      console.error("Faltan scripts en package.json: " + missing.join(", "));
+      process.exit(1);
+    }
+  ' "${tasks[@]}"
+  for task in "${tasks[@]}"; do
+    npm run "$task"
+  done
+  if $release; then
+    npm run test:integration --if-present
+  fi
+fi
+
+if [[ -f pyproject.toml || -f requirements.txt ]]; then
+  python -m mypy .
+  python -m ruff check .
+  python -m pytest -q tests/unit
+  if $release; then
+    if [[ -d tests/integration ]]; then
+      python -m pytest -q tests/integration
+    fi
+    python -m pytest -q tests/e2e
+  fi
+fi

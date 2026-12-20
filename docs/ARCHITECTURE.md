@@ -24,9 +24,10 @@
 
 ## Comandos de verificación
 
-Registra los comandos exactos del stack y el directorio desde el que se ejecutan.
+Anota aquí las adaptaciones del stack y aplícalas en los scripts y en CI. Incluye la preparación del entorno de pruebas y las integraciones necesarias.
 
 | Verificación | Directorio de ejecución | Comando |
 | --- | --- | --- |
-| `verify` | [Ruta] | `[comando real]` |
-| `security-scan` | [Ruta] | `[comando real]` |
+| Tipos, lint y pruebas unitarias | Raíz | `bash scripts/verify.sh` |
+| Seguridad | Raíz | `bash scripts/security-scan.sh` |
+| Versión candidata | Raíz | `bash scripts/verify.sh --release` |
