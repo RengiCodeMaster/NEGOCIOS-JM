@@ -1,19 +1,11 @@
 ## Resumen
 
-[Cambio y resultado observable para este corte.]
+[Qué cambia para el usuario y cómo comprobarlo. Indica el flujo elegido y el riesgo.]
 
-## Documentos del corte
+## Verificación
 
-- **Spec** — [Enlace a la spec.]
-- **Plan** — [Enlace al plan.]
+[Pruebas realizadas, resultado y pendientes. Enlaza la spec si corresponde y la ejecución de CI.]
 
-## Sensores
+## Solo para cambios críticos
 
-- [ ] `verify.sh` pasó.
-- [ ] `security-scan.sh` pasó.
-- [ ] Las pruebas negativas aplicables pasaron. [Evidencia o motivo si no aplican.]
-- [ ] El QA del corte quedó APROBADO. [Enlace al reporte.]
-
-## Riesgo y migraciones
-
-[Riesgo, mitigación y pasos de migración o reversión, según aplique.]
+[Enlaces al plan aprobado, pruebas negativas y QA independiente. Describe el riesgo y cómo revertir el cambio.]
