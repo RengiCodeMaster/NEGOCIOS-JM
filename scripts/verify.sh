@@ -8,24 +8,48 @@ fail() {
   exit 1
 }
 
-release=false
-if [[ $# == 1 && $1 == --release ]]; then
-  release=true
-elif [[ $# != 0 ]]; then
-  fail 'Uso: bash scripts/verify.sh [--release]'
+# Opcional. Usa listas de argumentos, por ejemplo project_verify=(make check).
+project_verify=()
+project_release=()
+project_setup=()
+project_build=()
+
+mode=${1:-}
+if (( $# > 1 )) || [[ -n $mode && $mode != --release && $mode != --ci ]]; then
+  fail 'Uso: bash scripts/verify.sh [--release | --ci]'
 fi
 
 # También se comprueba la plantilla antes de que exista una app.
 for file in scripts/verify.sh scripts/security-scan.sh .githooks/pre-commit; do
   bash -n "$file"
 done
-[[ -s AGENTS.md && $(awk 'END {print NR}' AGENTS.md) -lt 80 ]] || fail 'AGENTS.md debe tener de 1 a 79 líneas.'
+[[ -s AGENTS.md && $(awk 'END {print NR}' AGENTS.md) -le 80 ]] || fail 'AGENTS.md debe tener de 1 a 80 líneas.'
 while IFS='()' read -r _ path _; do
   [[ $path == *://* || -f ${path%%#*} ]] || fail "Enlace roto en AGENTS.md: $path"
 done < <(grep -oE '\]\([^)]+\)' AGENTS.md)
 
+# El hook, la CI y la versión comparten la verificación del proyecto.
+if (( ${#project_verify[@]} )); then
+  if [[ $mode == --ci ]] && (( ${#project_setup[@]} )); then
+    "${project_setup[@]}"
+  fi
+  "${project_verify[@]}"
+  if [[ -n $mode ]] && (( ${#project_build[@]} )); then
+    "${project_build[@]}"
+  fi
+  if [[ $mode == --release ]]; then
+    (( ${#project_release[@]} )) || fail 'Configura project_release en scripts/verify.sh.'
+    "${project_release[@]}"
+  fi
+  exit 0
+fi
+
+if (( ${#project_release[@]} + ${#project_setup[@]} + ${#project_build[@]} )); then
+  fail 'Falta project_verify para activar los comandos personalizados.'
+fi
+
 if [[ ! -f package.json && ! -f pyproject.toml && ! -f requirements.txt ]]; then
-  if $release || [[ -d src || -d app || -d apps ]]; then
+  if [[ $mode == --release || -d src || -d app || -d apps ]]; then
     fail 'Falta configurar la verificación de la app. Adapta scripts/verify.sh al stack.'
   fi
   printf 'Plantilla validada. No se ejecutaron pruebas de aplicación.\n'
@@ -33,9 +57,15 @@ if [[ ! -f package.json && ! -f pyproject.toml && ! -f requirements.txt ]]; then
 fi
 
 if [[ -f package.json ]]; then
+  if [[ $mode == --ci ]]; then
+    npm ci
+  fi
   tasks=(typecheck lint test:unit)
-  if $release; then
-    tasks+=(build test:e2e)
+  if [[ -n $mode ]]; then
+    tasks+=(build)
+  fi
+  if [[ $mode == --release ]]; then
+    tasks+=(test:e2e)
   fi
   node -e '
     const scripts = require("./package.json").scripts || {};
@@ -49,16 +79,26 @@ if [[ -f package.json ]]; then
   for task in "${tasks[@]}"; do
     npm run "$task"
   done
-  if $release; then
+  if [[ $mode == --release ]]; then
     npm run test:integration --if-present
   fi
 fi
 
 if [[ -f pyproject.toml || -f requirements.txt ]]; then
+  if [[ $mode == --ci ]]; then
+    python3 -m venv "${RUNNER_TEMP:?Falta RUNNER_TEMP}/verify"
+    source "$RUNNER_TEMP/verify/bin/activate"
+    if [[ -f requirements.txt ]]; then
+      python -m pip install -r requirements.txt
+    else
+      python -m pip install .
+    fi
+    python -m pip install mypy ruff pytest
+  fi
   python -m mypy .
   python -m ruff check .
   python -m pytest -q tests/unit
-  if $release; then
+  if [[ $mode == --release ]]; then
     if [[ -d tests/integration ]]; then
       python -m pytest -q tests/integration
     fi

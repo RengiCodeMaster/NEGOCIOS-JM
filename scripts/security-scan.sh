@@ -3,6 +3,8 @@ set -euo pipefail
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 
+# Opcional. Sustituye solo la auditoría de dependencias, por ejemplo (make audit).
+project_audit=()
 failed=0
 
 run_scan() {
@@ -30,6 +32,11 @@ run_scan semgrep scan --config "${SEMGREP_CONFIG:-p/default}" --error --metrics=
 
 # Auditoría de dependencias
 printf '\n== Dependencias ==\n'
+if (( ${#project_audit[@]} )); then
+  run_scan "${project_audit[@]}"
+  exit "$failed"
+fi
+
 if [[ -f package.json ]]; then
   if [[ -f package-lock.json || -f npm-shrinkwrap.json ]]; then
     run_scan npm audit --package-lock-only
@@ -50,7 +57,12 @@ if [[ -f pyproject.toml || -f requirements.txt ]]; then
 fi
 
 if [[ ! -f package.json && ! -f pyproject.toml && ! -f requirements.txt ]]; then
-  printf 'Sin manifiesto de Node.js o Python. Registra el auditor del stack en docs/ARCHITECTURE.md y conéctalo en este bloque.\n'
+  if [[ -d src || -d app || -d apps ]]; then
+    printf 'Error: configura project_audit en scripts/security-scan.sh para este stack.\n' >&2
+    failed=1
+  else
+    printf 'Sin manifiesto de Node.js o Python. Para otro stack define project_audit en scripts/security-scan.sh.\n'
+  fi
 fi
 
 exit "$failed"

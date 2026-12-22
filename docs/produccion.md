@@ -1,11 +1,11 @@
 # Salida a producción
 
-Evalúa el commit o artefacto que vas a publicar. Registra la evidencia en la entrega o el PR. Reutiliza resultados vigentes del mismo artefacto y justifica lo que no aplique.
+Identifica el artefacto, enlaza la evidencia vigente en la entrega o el PR y justifica lo que no aplique.
 
 ## Antes de publicar
 
-- [ ] **Producto** — Todos los flujos acordados en [PRODUCT.md](PRODUCT.md) funcionan de extremo a extremo en un entorno representativo, incluidos errores y recuperación. Ningún flujo depende de datos simulados ni de acciones pendientes.
-- [ ] **Versión** — La CI pasó para ese commit. Ejecuta `bash scripts/verify.sh --release` en el entorno de pruebas con sus dependencias e integraciones configuradas. Confirma el artefacto de producción y las pruebas de integración aplicables.
+- [ ] **Producto** — Verifica las [condiciones de entrega](PRODUCT.md#condiciones-de-entrega) con integraciones reales, incluidos errores y recuperación.
+- [ ] **Versión** — Confirma la CI del commit y el resultado de [verificación de la versión](ARCHITECTURE.md#comandos-de-verificación) en el entorno de pruebas. Ejecuta las verificaciones pendientes.
 - [ ] **Seguridad** — Confirma los resultados de `bash scripts/security-scan.sh` y los [controles aplicables](security/checklist-appsec.md). Para cambios críticos enlaza el QA aprobado y las pruebas negativas.
 - [ ] **Operación** — Comprueba configuración, secretos, alertas y objetivos de servicio. Ensaya el despliegue y la reversión del [runbook](runbook.md). Si hay datos persistentes, valida migraciones y restauración.
 

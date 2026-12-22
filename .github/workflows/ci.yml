@@ -1,6 +1,14 @@
 name: CI
 
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+    tags: ['**']
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -13,29 +21,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Instalar dependencias de npm
-        if: ${{ hashFiles('package-lock.json', 'npm-shrinkwrap.json') != '' }}
-        run: npm ci
-
-      - name: Preparar Python
-        if: ${{ hashFiles('pyproject.toml', 'requirements.txt') != '' }}
-        run: |
-          python3 -m venv "$RUNNER_TEMP/verify"
-          source "$RUNNER_TEMP/verify/bin/activate"
-          if [[ -f requirements.txt ]]; then
-            python -m pip install -r requirements.txt
-          else
-            python -m pip install .
-          fi
-          python -m pip install mypy ruff pytest
-          echo "$VIRTUAL_ENV/bin" >> "$GITHUB_PATH"
-
-      - name: Verificar
-        run: bash scripts/verify.sh
-
-      - name: Compilar la aplicación de Node
-        if: ${{ hashFiles('package.json') != '' }}
-        run: npm run build
+      - name: Preparar, verificar y compilar
+        run: bash scripts/verify.sh --ci
 
   security:
     runs-on: ubuntu-24.04
