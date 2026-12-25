@@ -88,5 +88,31 @@ void main() {
         ),
       );
     });
+
+    test('rechaza nombre mayor a 60 caracteres', () {
+      expect(
+        () => BusinessSettings.validated(
+          businessName: 'A' * 61,
+          currencySymbol: 'S/',
+          defaultLowStockThreshold: 5,
+        ),
+        throwsA(
+          isA<DomainException>().having((e) => e.field, 'field', 'businessName'),
+        ),
+      );
+    });
+
+    test('rechaza moneda mayor a 5 caracteres', () {
+      expect(
+        () => BusinessSettings.validated(
+          businessName: 'Chupetes María',
+          currencySymbol: 'SOLES!',
+          defaultLowStockThreshold: 5,
+        ),
+        throwsA(
+          isA<DomainException>().having((e) => e.field, 'field', 'currencySymbol'),
+        ),
+      );
+    });
   });
 }

@@ -79,6 +79,8 @@ def check_lib(lib_root: Path) -> list[str]:
                     errors.append(f"{rel_str}: domain no puede importar {t_layer} ({uri}).")
                 elif t_zone == "app":
                     errors.append(f"{rel_str}: domain no puede importar app ({uri}).")
+                elif t_zone == "core" and ("core/database/" in uri or uri.startswith("../../../core/database/")):
+                    errors.append(f"{rel_str}: domain no puede importar core/database ({uri}).")
             elif zone == "feature" and layer == "data":
                 if t_zone == "feature" and t_layer == "presentation":
                     errors.append(f"{rel_str}: data no puede importar presentation ({uri}).")
