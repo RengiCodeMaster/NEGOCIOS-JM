@@ -4,7 +4,7 @@ set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 
 # Opcional. Sustituye solo la auditoría de dependencias, por ejemplo (make audit).
-project_audit=()
+project_audit=(bash scripts/audit_pub.sh)
 failed=0
 
 run_scan() {

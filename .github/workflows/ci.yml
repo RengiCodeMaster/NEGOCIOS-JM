@@ -19,11 +19,33 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Configurar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Configurar Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
       - name: Probar controles del harness
         run: python3 tests/harness/test_cuts.py
 
       - name: Preparar, verificar y compilar
         run: bash scripts/verify.sh --ci
+
+      - name: Ejecutar pruebas de integración
+        run: bash scripts/flutter-release.sh
+
+      - name: Subir APK de depuración
+        uses: actions/upload-artifact@v4
+        with:
+          name: negocios-jm-debug-apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
 
   security:
     runs-on: ubuntu-24.04
@@ -32,6 +54,12 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+
+      - name: Configurar Flutter (para auditoría pub)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
 
       - name: Instalar sensores de seguridad
         run: |

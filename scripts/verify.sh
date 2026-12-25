@@ -9,14 +9,14 @@ fail() {
 }
 
 # Opcional. Usa listas de argumentos, por ejemplo project_verify=(make check).
-project_verify=()
-project_release=()
-project_setup=()
-project_build=()
+project_verify=(bash scripts/flutter-verify.sh)
+project_release=(bash scripts/flutter-release.sh)
+project_setup=(bash scripts/flutter-setup.sh)
+project_build=(bash scripts/flutter-build.sh)
 
 # En cada proyecto, tras aprobar su arquitectura, configura ambos comandos.
-project_layers=()
-project_placement=()
+project_layers=(python3 scripts/check_layers.py)
+project_placement=(python3 scripts/check_placement.py)
 
 mode=${1:-}
 if (( $# > 1 )) || [[ -n $mode && $mode != --release && $mode != --ci ]]; then
