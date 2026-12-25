@@ -2,25 +2,48 @@
 
 ## Estilo arquitectónico
 
-- **Estilo** — [Estilo elegido y motivo de la elección.]
-- **Componentes** — [Componentes principales y responsabilidad de cada uno.]
+- **Estilo** — Arquitectura limpia por capas y organizada por módulos (*feature-first*) dentro de una app Flutter 100 % offline. El propio teléfono aloja la lógica de negocio (capa de dominio) y la base de datos local (SQLite con Drift), manteniendo el código desacoplado, fácil de probar y listo para agregar sincronización remota en el futuro sin reescribir las pantallas.
+- **Componentes** —
+  - `app`: arranque de la aplicación, tema, navegación y registro de dependencias (Riverpod).
+  - `core`: utilidades compartidas, formateadores de moneda/fecha, errores base y acceso a la base de datos SQLite (`drift`).
+  - `features/<modulo>/domain`: entidades, reglas de negocio, casos de uso e interfaces de repositorio (Dart puro, sin Flutter ni SQLite).
+  - `features/<modulo>/data`: tablas/DAOs de Drift, modelos de mapeo e implementación real de repositorios con transacciones ACID.
+  - `features/<modulo>/presentation`: pantallas, widgets reutilizables y controladores/providers de estado (Riverpod).
 
 ## Mapa de carpetas
 
 | Ruta | Responsabilidad |
 | --- | --- |
-| [Ruta principal] | [Qué contiene y qué responsabilidad tiene.] |
+| `lib/app/` | Configuración raíz de Flutter (`MaterialApp`), rutas, tema y composición de providers de Riverpod. |
+| `lib/core/` | Base de datos Drift (`AppDatabase`, migraciones, respaldo/restauración), errores, formateo de moneda/fechas y utilidades comunes. |
+| `lib/features/settings/` | Nombre del negocio, moneda, preferencias y flujo de exportación/importación de respaldo local. |
+| `lib/features/catalog/` | Categorías, productos (ej. chupetes, gelatinas u otros), precios, costos y stock. |
+| `lib/features/sales/` | Registro de ventas al contado y fiadas, cálculo de subtotales/márgenes y descuento atómico de stock. |
+| `lib/features/debts/` | Clientes, cuentas por cobrar (fiados) y registro de abonos totales o parciales. |
+| `lib/features/finance/` | Ingresos extra, gastos operativos y movimientos de caja. |
+| `lib/features/dashboard/` | Resumen por periodo: ventas, caja, gastos, ganancia neta, total fiado y alertas de stock bajo. |
+| `test/unit/` | Pruebas unitarias puras de dominio (reglas de negocio, cálculos de ganancia, deudas y stock). |
+| `test/integration/` | Pruebas de integración contra SQLite en memoria (transacciones, migraciones, respaldo/restauración). |
+| `test/e2e/` | Pruebas de flujo completo de pantallas clave en Flutter (`integration_test`). |
 
 ## Dependencias e importaciones
 
-- **Dirección permitida** — `[carpeta que importa] → [carpeta que puede importar]`.
-- **Importaciones prohibidas** — `[carpeta que importa] → [carpeta que queda fuera de su frontera]`.
+- **Dirección permitida** —
+  - `lib/features/<modulo>/presentation → lib/features/<modulo>/domain, lib/core`
+  - `lib/features/<modulo>/data → lib/features/<modulo>/domain, lib/core`
+  - `lib/app → lib/features/*, lib/core` (único punto que conecta implementaciones de `data` con interfaces de `domain` vía Riverpod)
+  - `lib/features/sales/domain → lib/features/catalog/domain, lib/features/debts/domain` (y contratos compartidos de solo lectura para dashboard/finance)
+- **Importaciones prohibidas** —
+  - `lib/features/*/domain → data, presentation, package:flutter, package:drift` (el dominio debe ser Dart puro).
+  - `lib/features/*/data → presentation` (datos no conoce la interfaz).
+  - `lib/features/*/presentation → data` (las pantallas nunca importan DAOs ni tablas directamente).
+  - `lib/core → lib/features, lib/app` (el núcleo compartido no depende de módulos concretos).
 
 ## Fronteras de seguridad
 
-- **Autenticación** — [Dónde se verifica la identidad y en qué puntos de entrada.]
-- **Autorización** — [Dónde se comprueban los permisos sobre cada acción y recurso protegido.]
-- **Secretos** — [Dónde se almacenan, cómo se inyectan y qué componentes pueden leerlos.]
+- **Autenticación** — No aplica en esta versión (uso local de un solo dueño en su propio teléfono; sin cuentas remotas ni login). El acceso queda protegido por el bloqueo del propio dispositivo Android.
+- **Autorización** — No aplica en esta versión (un solo rol local: dueño/a del negocio). Toda la información vive en el almacenamiento privado de la aplicación en Android (sandbox del SO).
+- **Secretos** — No aplica en esta versión (no hay API keys, tokens de servidor ni credenciales embebidas en el APK). Los archivos de respaldo local exportados solo se generan bajo acción explícita del usuario.
 
 ## Comandos de verificación
 
@@ -35,14 +58,13 @@ Ejecuta desde la raíz. Documenta la preparación del entorno y las integracione
 
 ### Valores predeterminados
 
-- **npm** — Con `package.json` exige `typecheck`, `lint` y `test:unit`. CI usa `npm ci` con lockfile. CI y versión exigen `build`. La versión añade `test:e2e` y, si existe, `test:integration`.
-- **Python** — Con `pyproject.toml` o `requirements.txt` ejecuta mypy, Ruff y pytest sobre `tests/unit`. La versión añade `tests/e2e` e integración si existe `tests/integration`.
-- **Seguridad** — El escaneo requiere Gitleaks, Semgrep y los auditores aplicables (npm con lockfile o pip-audit). El hook comprueba secretos preparados si dispone de Gitleaks.
-
-Los comandos predeterminados detectan npm y Python por sus manifiestos en la raíz. Ambos scripts usan el [detector de archivos](../scripts/project-files.sh) en todo el árbol. Excluye el harness, metadatos, documentación, formatos habituales de configuración, entornos y cachés. Las carpetas vacías y `.gitkeep` no activan controles. Sin manifiesto compatible, encontrar código exige configurar la verificación y la auditoría del proyecto. La plantilla vacía bloquea la salida a producción.
+- **npm** — No aplica (el proyecto no usa Node/npm).
+- **Python** — No aplica para la app; se usa `python3` solo para los scripts de verificación de arquitectura del harness (`check_layers.py` y `check_placement.py`).
+- **Seguridad** — El escaneo requiere Gitleaks, Semgrep y la auditoría de dependencias de Dart/Flutter (`project_audit`). El hook comprueba secretos preparados si dispone de Gitleaks.
 
 ### Adaptación del proyecto
 
-Para otro stack o monorepo, configura las listas de argumentos en [verify.sh](../scripts/verify.sh). Por ejemplo, `project_verify=(make check)` sustituye la detección para todos los módulos. Define también `project_release=(make test-release)` para las pruebas adicionales. Son opcionales `project_setup` (preparación en CI) y `project_build` (compilación en CI y versión).
-
-En [security-scan.sh](../scripts/security-scan.sh), `project_audit=(make audit)` sustituye la auditoría de dependencias predeterminada y debe cubrir todos los módulos, incluidos npm y Python cuando existan. Los manifiestos de otros gestores reconocidos por el script exigen esa configuración incluso en proyectos mixtos. Revisa las exclusiones y los gestores al aprobar el stack. Gitleaks y Semgrep se mantienen. La [CI](../.github/workflows/ci.yml) se activa en PR y en cada push de cualquier rama o etiqueta.
+En [verify.sh](../scripts/verify.sh) se configuran para Flutter/Dart:
+- `project_layers=(python3 scripts/check_layers.py)` — **Control 1 (dependencias entre capas)**: inspecciona todos los `import` de `lib/` y bloquea importaciones prohibidas (`domain` → `data`/`presentation`/`flutter`/`drift`, `data` → `presentation`, `presentation` → `data`, `core` → `features`/`app`).
+- `project_placement=(python3 scripts/check_placement.py)` — **Control 2 (ubicación y responsabilidades)**: comprueba que cada módulo en `lib/features/<modulo>/` use solo `domain/`, `data/` y `presentation/`, que las clases de persistencia (`*Dao`, `*Table`, `*RepositoryImpl`) vivan en `data/`, las vistas (`*Screen`, `*Page`, `*Widget`) en `presentation/`, los casos de uso (`*UseCase`) en `domain/`, y que no haya pruebas dentro de `lib/`.
+- Cuando se cree el proyecto Flutter (`pubspec.yaml`), se activarán también `project_setup`, `project_verify`, `project_build` y `project_release` en `scripts/verify.sh`, y `project_audit` en `scripts/security-scan.sh`.
