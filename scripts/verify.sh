@@ -14,13 +14,17 @@ project_release=()
 project_setup=()
 project_build=()
 
+# En cada proyecto, tras aprobar su arquitectura, configura ambos comandos.
+project_layers=()
+project_placement=()
+
 mode=${1:-}
 if (( $# > 1 )) || [[ -n $mode && $mode != --release && $mode != --ci ]]; then
   fail 'Uso: bash scripts/verify.sh [--release | --ci]'
 fi
 
 # También se comprueba la plantilla antes de que exista una app.
-for file in scripts/verify.sh scripts/security-scan.sh .githooks/pre-commit; do
+for file in scripts/verify.sh scripts/security-scan.sh scripts/project-files.sh .githooks/pre-commit; do
   bash -n "$file"
 done
 [[ -s AGENTS.md && $(awk 'END {print NR}' AGENTS.md) -le 80 ]] || fail 'AGENTS.md debe tener de 1 a 80 líneas.'
@@ -28,11 +32,30 @@ while IFS='()' read -r _ path _; do
   [[ $path == *://* || -f ${path%%#*} ]] || fail "Enlace roto en AGENTS.md: $path"
 done < <(grep -oE '\]\([^)]+\)' AGENTS.md)
 
+# El consentimiento se comprueba en el chat. Aquí se validan plantillas, cortes y QA.
+python3 scripts/verify_cuts.py "$mode"
+
+# Ante archivos desconocidos exige controles, sin asumir rutas ni lenguajes de la app.
+source scripts/project-files.sh
+source_file=$(first_source)
+if [[ -n $source_file ]] || (( ${#project_layers[@]} + ${#project_placement[@]} )); then
+  (( ${#project_layers[@]} )) || fail 'Falta project_layers para comprobar dependencias entre capas.'
+  (( ${#project_placement[@]} )) || fail 'Falta project_placement para comprobar ubicación y responsabilidades.'
+fi
+
+check_architecture() {
+  if (( ${#project_layers[@]} )); then
+    "${project_layers[@]}" || fail 'Falló el control de dependencias entre capas.'
+    "${project_placement[@]}" || fail 'Falló el control de ubicación y responsabilidades.'
+  fi
+}
+
 # El hook, la CI y la versión comparten la verificación del proyecto.
 if (( ${#project_verify[@]} )); then
   if [[ $mode == --ci ]] && (( ${#project_setup[@]} )); then
     "${project_setup[@]}"
   fi
+  check_architecture
   "${project_verify[@]}"
   if [[ -n $mode ]] && (( ${#project_build[@]} )); then
     "${project_build[@]}"
@@ -49,17 +72,32 @@ if (( ${#project_release[@]} + ${#project_setup[@]} + ${#project_build[@]} )); t
 fi
 
 if [[ ! -f package.json && ! -f pyproject.toml && ! -f requirements.txt ]]; then
-  if [[ $mode == --release || -d src || -d app || -d apps ]]; then
+  if [[ $mode == --release || -n $source_file ]]; then
     fail 'Falta configurar la verificación de la app. Adapta scripts/verify.sh al stack.'
   fi
+  check_architecture
   printf 'Plantilla validada. No se ejecutaron pruebas de aplicación.\n'
   exit 0
 fi
 
-if [[ -f package.json ]]; then
-  if [[ $mode == --ci ]]; then
+if [[ $mode == --ci ]]; then
+  if [[ -f package.json ]]; then
     npm ci
   fi
+  if [[ -f pyproject.toml || -f requirements.txt ]]; then
+    python3 -m venv "${RUNNER_TEMP:?Falta RUNNER_TEMP}/verify"
+    source "$RUNNER_TEMP/verify/bin/activate"
+    if [[ -f requirements.txt ]]; then
+      python -m pip install -r requirements.txt
+    else
+      python -m pip install .
+    fi
+    python -m pip install mypy ruff pytest
+  fi
+fi
+
+check_architecture
+if [[ -f package.json ]]; then
   tasks=(typecheck lint test:unit)
   if [[ -n $mode ]]; then
     tasks+=(build)
@@ -85,16 +123,6 @@ if [[ -f package.json ]]; then
 fi
 
 if [[ -f pyproject.toml || -f requirements.txt ]]; then
-  if [[ $mode == --ci ]]; then
-    python3 -m venv "${RUNNER_TEMP:?Falta RUNNER_TEMP}/verify"
-    source "$RUNNER_TEMP/verify/bin/activate"
-    if [[ -f requirements.txt ]]; then
-      python -m pip install -r requirements.txt
-    else
-      python -m pip install .
-    fi
-    python -m pip install mypy ruff pytest
-  fi
   python -m mypy .
   python -m ruff check .
   python -m pytest -q tests/unit

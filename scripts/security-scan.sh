@@ -22,9 +22,9 @@ run_scan() {
 printf '\n== Secretos ==\n'
 if git rev-parse --verify HEAD >/dev/null 2>&1; then
   run_scan gitleaks git --redact .
-else
-  run_scan gitleaks dir --redact .
 fi
+# El historial no incluye cambios locales ni archivos nuevos.
+run_scan gitleaks dir --redact .
 
 # Análisis estático
 printf '\n== SAST ==\n'
@@ -56,13 +56,31 @@ if [[ -f pyproject.toml || -f requirements.txt ]]; then
   fi
 fi
 
-if [[ ! -f package.json && ! -f pyproject.toml && ! -f requirements.txt ]]; then
-  if [[ -d src || -d app || -d apps ]]; then
-    printf 'Error: configura project_audit en scripts/security-scan.sh para este stack.\n' >&2
-    failed=1
+source scripts/project-files.sh
+# También en proyectos mixtos, npm y pip-audit no cubren otros gestores.
+uncovered=$(first_project_file \( -name go.mod -o -name Cargo.toml -o -name composer.json \
+  -o -name Gemfile -o -name pom.xml -o -name 'build.gradle*' -o -name build.sbt -o -name '*.csproj' \))
+if [[ -z $uncovered ]]; then
+  if [[ ! -f package.json && ! -f pyproject.toml && ! -f requirements.txt ]]; then
+    uncovered=$(first_source)
+    [[ -n $uncovered ]] || printf 'Plantilla sin código de aplicación ni manifiestos detectados.\n'
   else
-    printf 'Sin manifiesto de Node.js o Python. Para otro stack define project_audit en scripts/security-scan.sh.\n'
+    # Un manifiesto de raíz no acredita cobertura de fuentes de otro stack.
+    sources=(-name '*.zig' -o -name '*.scala' -o -name '*.go' -o -name '*.rs' -o -name '*.java'
+             -o -name '*.kt' -o -name '*.cs' -o -name '*.php' -o -name '*.rb' -o -name '*.swift'
+             -o -name '*.dart' -o -name '*.c' -o -name '*.cpp')
+    if [[ ! -f package.json ]]; then
+      sources+=(-o -name '*.[jt]s' -o -name '*.[jt]sx' -o -name '*.[cm][jt]s' -o -name '*.vue' -o -name '*.svelte')
+    fi
+    if [[ ! -f pyproject.toml && ! -f requirements.txt ]]; then
+      sources+=(-o -name '*.py')
+    fi
+    uncovered=$(first_source \( "${sources[@]}" \))
   fi
+fi
+if [[ -n $uncovered ]]; then
+  printf 'Error: %s sin auditor de dependencias. Configura project_audit en scripts/security-scan.sh para todo el proyecto.\n' "$uncovered" >&2
+  failed=1
 fi
 
 exit "$failed"

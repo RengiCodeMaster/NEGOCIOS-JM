@@ -4,7 +4,28 @@ set -euo pipefail
 repo_root=$(git rev-parse --show-toplevel)
 cd -- "$repo_root"
 
-bash scripts/verify.sh
+# Un archivo local sin preparar no debe suplir al que falta en el commit.
+if git diff --quiet && [[ -z $(git ls-files --others --exclude-standard) ]]; then
+  bash scripts/verify.sh
+else
+  python3 - <<'PY'
+import os
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+
+# npm resuelve las dependencias instaladas en el directorio padre.
+with tempfile.TemporaryDirectory(dir=Path.cwd()) as root:
+    target = Path(root).resolve().as_posix()
+    subprocess.run(["git", "checkout-index", "--all", "--prefix=" + target + "/"], check=True)
+    git_dir = subprocess.check_output(["git", "rev-parse", "--absolute-git-dir"], text=True).strip()
+    env = dict(os.environ, GIT_DIR=git_dir, GIT_WORK_TREE=target)
+    if "GIT_INDEX_FILE" in env:
+        env["GIT_INDEX_FILE"] = str(Path(env["GIT_INDEX_FILE"]).resolve())
+    subprocess.run([shutil.which("bash"), "scripts/verify.sh"], cwd=root, env=env, check=True)
+PY
+fi
 
 if command -v gitleaks >/dev/null 2>&1; then
   gitleaks git --pre-commit --staged --redact

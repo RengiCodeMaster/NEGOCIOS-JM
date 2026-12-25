@@ -1,22 +1,42 @@
 # QA del corte [ID] — [Nombre]
 
-**[APROBADO / DEVUELTO]** — [Motivo breve.]
-[Enlace a la spec] · [Commit o versión] · [Entorno]
+- **Spec** — [Enlace a la spec evaluada.]
+- **Entorno** — [Versión o commit y entorno de prueba.]
 
-## Criterios comprobados
+## Criterios de aceptación
 
-| Criterio | PASS / FAIL | Evidencia |
+| Criterio | Resultado | Evidencia observada |
 | --- | --- | --- |
-| [ID] | [Resultado] | [Observación o enlace a la prueba] |
+| [ID del criterio] | [PASS o FAIL] | [Prueba ejecutada y resultado observado] |
 
-Conserva solo los apartados aplicables.
+## Pruebas en navegador
 
-## Navegador y permisos
+| Flujo probado | Resultado | Errores de consola | Errores de red |
+| --- | --- | --- | --- |
+| [Flujo y ruta] | [PASS o FAIL] | [Errores observados o ninguno] | [Solicitud, estado y error observados o ninguno] |
 
-- **Navegador** — [Flujo, vistas comprobadas, desviaciones y errores relevantes de consola o red.]
-- **Permisos** — [Caso negativo, resultado esperado y observado, evidencia.]
+## Pruebas negativas de permisos
 
-## Fallos y bloqueos
+Indica qué comprobaciones quedaron bloqueadas o fuera de alcance y por qué.
 
-- **Fallo** — [Criterio, precondiciones, pasos para reproducir, resultado esperado y observado.]
-- **Bloqueo** — [Prueba pendiente, motivo y efecto en el veredicto.]
+| Caso | Resultado esperado | Resultado observado | PASS / FAIL |
+| --- | --- | --- | --- |
+| Solicitud sin autenticar | 401 | [Estado y evidencia] | [PASS o FAIL] |
+| Cuenta autenticada sin permiso | 403 | [Estado y evidencia] | [PASS o FAIL] |
+| Acceso a datos ajenos | Acceso denegado según la spec, sin revelar ni modificar datos | [Estado y evidencia] | [PASS o FAIL] |
+
+## Bloqueos y comprobaciones que no aplican
+
+- [Criterio o prueba, motivo y efecto sobre el veredicto.]
+
+## Hallazgos
+
+- **[Título y criterio afectado]**
+  1. [Precondición y datos de prueba.]
+  2. [Acción exacta para reproducir.]
+  - **Esperado** — [Resultado según la spec.]
+  - **Observado** — [Resultado y evidencia.]
+
+## Veredicto
+
+**[APROBADO / DEVUELTO]** — [Motivo breve.]
