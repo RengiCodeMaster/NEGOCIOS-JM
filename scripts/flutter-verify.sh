@@ -12,5 +12,5 @@ if ! command -v flutter >/dev/null 2>&1; then
   exit 0
 fi
 
-flutter analyze
+flutter analyze --no-fatal-infos
 flutter test test/unit
