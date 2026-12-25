@@ -4,10 +4,63 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:negocios_jm/app/app.dart';
+import 'package:negocios_jm/features/catalog/domain/catalog_repository.dart';
+import 'package:negocios_jm/features/catalog/domain/category.dart';
+import 'package:negocios_jm/features/catalog/domain/product.dart';
+import 'package:negocios_jm/features/catalog/domain/stock_movement.dart';
+import 'package:negocios_jm/features/catalog/presentation/catalog_providers.dart';
 import 'package:negocios_jm/features/settings/domain/business_settings.dart';
 import 'package:negocios_jm/features/settings/domain/settings_repository.dart';
 import 'package:negocios_jm/features/settings/presentation/settings_providers.dart';
 import 'package:negocios_jm/features/settings/presentation/settings_screen.dart';
+
+class _EmptyCatalogRepository implements CatalogRepository {
+  @override
+  Future<void> adjustStock({
+    required int productId,
+    required StockMovementType type,
+    required int signedDelta,
+    String? reason,
+    DateTime? now,
+  }) async {}
+
+  @override
+  Future<void> archiveProduct(int productId) async {}
+
+  @override
+  Future<Category> createCategory({required String name, DateTime? now}) =>
+      throw UnimplementedError();
+
+  @override
+  Future<Product> createProduct(Product draft) => throw UnimplementedError();
+
+  @override
+  Future<List<Category>> getCategories() async => const [];
+
+  @override
+  Future<List<StockMovement>> getMovementsForProduct(int productId) async =>
+      const [];
+
+  @override
+  Future<Product?> getProductById(int id) async => null;
+
+  @override
+  Future<Category> updateCategory({required int id, required String name}) =>
+      throw UnimplementedError();
+
+  @override
+  Future<Product> updateProduct(Product product) => throw UnimplementedError();
+
+  @override
+  Stream<List<Product>> watchActiveProducts() => Stream.value(const []);
+
+  @override
+  Stream<List<Category>> watchCategories() => Stream.value(const []);
+
+  @override
+  Stream<List<StockMovement>> watchMovementsForProduct(int productId) =>
+      Stream.value(const []);
+}
 
 class _InMemorySettingsRepository implements SettingsRepository {
   _InMemorySettingsRepository(this._current) {
@@ -50,7 +103,11 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [settingsRepositoryProvider.overrideWithValue(repo)],
+        overrides: [
+          settingsRepositoryProvider.overrideWithValue(repo),
+          catalogRepositoryProvider
+              .overrideWithValue(_EmptyCatalogRepository()),
+        ],
         child: const NegociosJmApp(),
       ),
     );
@@ -75,7 +132,11 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [settingsRepositoryProvider.overrideWithValue(repo)],
+        overrides: [
+          settingsRepositoryProvider.overrideWithValue(repo),
+          catalogRepositoryProvider
+              .overrideWithValue(_EmptyCatalogRepository()),
+        ],
         child: const NegociosJmApp(),
       ),
     );

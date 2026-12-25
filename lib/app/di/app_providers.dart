@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:negocios_jm/core/database/app_database.dart';
+import 'package:negocios_jm/features/catalog/data/catalog_repository_impl.dart';
+import 'package:negocios_jm/features/catalog/presentation/catalog_providers.dart';
 import 'package:negocios_jm/features/settings/data/settings_repository_impl.dart';
 import 'package:negocios_jm/features/settings/presentation/settings_providers.dart';
 
@@ -14,6 +16,9 @@ List<Override> buildAppOverrides() {
   return [
     settingsRepositoryProvider.overrideWith(
       (ref) => SettingsRepositoryImpl(ref.watch(appDatabaseProvider)),
+    ),
+    catalogRepositoryProvider.overrideWith(
+      (ref) => CatalogRepositoryImpl(ref.watch(appDatabaseProvider)),
     ),
   ];
 }
