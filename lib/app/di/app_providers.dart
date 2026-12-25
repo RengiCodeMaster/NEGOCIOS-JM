@@ -1,0 +1,19 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:negocios_jm/core/database/app_database.dart';
+import 'package:negocios_jm/features/settings/data/settings_repository_impl.dart';
+import 'package:negocios_jm/features/settings/presentation/settings_providers.dart';
+
+/// Punto único de composición que conecta `data` con `domain` vía Riverpod.
+final appDatabaseProvider = Provider<AppDatabase>((ref) {
+  final db = AppDatabase();
+  ref.onDispose(db.close);
+  return db;
+});
+
+List<Override> buildAppOverrides() {
+  return [
+    settingsRepositoryProvider.overrideWith(
+      (ref) => SettingsRepositoryImpl(ref.watch(appDatabaseProvider)),
+    ),
+  ];
+}
