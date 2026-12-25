@@ -52,7 +52,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     final settingsAsync = ref.watch(businessSettingsStreamProvider);
     final businessName = settingsAsync.valueOrNull?.businessName ?? 'Mi Negocio';
 
-    final pages = const [
+    const pages = [
       DashboardPlaceholderScreen(),
       CatalogPlaceholderScreen(),
       DebtsPlaceholderScreen(),
