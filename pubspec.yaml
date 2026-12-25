@@ -1,11 +1,11 @@
 name: negocios_jm
-description: App offline para negociantes: ventas, stock, fiados, ingresos y gastos en el mismo teléfono.
+description: "App offline para negociantes: ventas, stock, fiados, ingresos y gastos en el mismo teléfono."
 publish_to: 'none'
 version: 0.1.0+1
 
 environment:
   sdk: ^3.5.0
-  flutter: '>=3.24.0'
+  flutter: '>=3.27.0'
 
 dependencies:
   flutter:
