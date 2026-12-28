@@ -116,6 +116,11 @@ class _FakeSalesRepo implements SalesRepository {
 void main() {
   testWidgets('valida fiado sin cliente y muestra advertencia de stock',
       (tester) async {
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     final salesRepo = _FakeSalesRepo();
     final products = [
       Product.validateDraft(
