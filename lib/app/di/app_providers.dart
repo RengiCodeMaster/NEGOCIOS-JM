@@ -11,6 +11,7 @@ import 'package:negocios_jm/features/finance/presentation/finance_providers.dart
 import 'package:negocios_jm/features/sales/data/sales_repository_impl.dart';
 import 'package:negocios_jm/features/sales/presentation/sales_providers.dart';
 import 'package:negocios_jm/features/settings/data/settings_repository_impl.dart';
+import 'package:negocios_jm/features/settings/data/backup_repository_impl.dart';
 import 'package:negocios_jm/features/settings/presentation/settings_providers.dart';
 
 /// Punto único de composición que conecta `data` con `domain` vía Riverpod.
@@ -22,6 +23,9 @@ final appDatabaseProvider = Provider<AppDatabase>((ref) {
 
 List<Override> buildAppOverrides() {
   return [
+    backupRepositoryProvider.overrideWith(
+      (ref) => BackupRepositoryImpl(ref.watch(appDatabaseProvider)),
+    ),
     settingsRepositoryProvider.overrideWith(
       (ref) => SettingsRepositoryImpl(ref.watch(appDatabaseProvider)),
     ),

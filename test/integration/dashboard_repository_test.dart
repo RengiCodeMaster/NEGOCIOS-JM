@@ -10,6 +10,9 @@ import 'package:negocios_jm/features/finance/data/finance_repository_impl.dart';
 import 'package:negocios_jm/features/finance/domain/cash_movement.dart';
 import 'package:negocios_jm/features/sales/data/sales_repository_impl.dart';
 import 'package:negocios_jm/features/sales/domain/sale.dart';
+import 'package:negocios_jm/core/database/database_backup.dart';
+
+import 'backup_fixture.dart';
 
 void main() {
   late AppDatabase db;
@@ -139,5 +142,23 @@ void main() {
     expect(summary.pendingDebts, 5.0);
     expect(summary.topProducts.first.profit, 12.0);
     expect(summary.lowStockAlerts, hasLength(1));
+
+    final clean = BackupFixture();
+    await DatabaseBackup(db).snapshot(clean.file);
+    await clean.backup.restore(clean.file, clean.recovery);
+    for (final table in db.allTables) {
+      final query = 'SELECT * FROM ${table.actualTableName} ORDER BY id';
+      final before = await db.customSelect(query).get();
+      final after = await clean.db.customSelect(query).get();
+      expect(after.map((row) => row.data), before.map((row) => row.data));
+    }
+    final recovered = await DashboardRepositoryImpl(clean.db).getSummary(
+      DashboardPeriod.hoy,
+      now: now,
+    );
+    expect(recovered.netProfit, summary.netProfit);
+    expect(recovered.cashInHand, summary.cashInHand);
+    expect(recovered.pendingDebts, summary.pendingDebts);
+    expect(recovered.lowStockAlerts, hasLength(1));
   });
 }

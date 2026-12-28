@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:negocios_jm/core/errors/domain_exception.dart';
 import 'package:negocios_jm/features/settings/domain/business_settings.dart';
+import 'package:negocios_jm/features/settings/presentation/backup_card.dart';
 import 'package:negocios_jm/features/settings/presentation/settings_providers.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -18,6 +19,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   bool _initialized = false;
   bool _saving = false;
+  bool _backingUp = false;
   String? _nameError;
   String? _currencyError;
   String? _thresholdError;
@@ -158,7 +160,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       ),
                       const SizedBox(height: 20),
                       FilledButton(
-                        onPressed: _saving ? null : _save,
+                        onPressed: _saving || _backingUp ? null : _save,
                         child: _saving
                             ? const SizedBox(
                                 width: 22,
@@ -175,22 +177,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.offline_pin_rounded),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          'Tus datos viven solo en este teléfono (100 % offline). El respaldo local se agregará en el corte 07.',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+              BackupCard(
+                saving: _saving,
+                onBusy: (busy) => setState(() => _backingUp = busy),
               ),
             ],
           );
