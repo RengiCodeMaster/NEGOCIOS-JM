@@ -122,6 +122,20 @@ class DebtPaymentEntries extends Table {
   DateTimeColumn get createdAt => dateTime()();
 }
 
+/// Movimientos financieros manuales (gastos operativos e ingresos extra).
+class CashMovementEntries extends Table {
+  @override
+  String get tableName => 'cash_movements';
+
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get type => text()(); // gasto | ingreso_extra
+  TextColumn get category => text().withLength(min: 1, max: 40)();
+  RealColumn get amount => real()();
+  TextColumn get note => text().nullable()();
+  DateTimeColumn get occurredAt => dateTime()();
+  DateTimeColumn get createdAt => dateTime()();
+}
+
 @DriftDatabase(
   tables: [
     BusinessSettingsEntries,
@@ -132,6 +146,7 @@ class DebtPaymentEntries extends Table {
     SaleEntries,
     SaleItemEntries,
     DebtPaymentEntries,
+    CashMovementEntries,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -141,7 +156,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -170,6 +185,9 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 4) {
             await m.createTable(debtPaymentEntries);
+          }
+          if (from < 5) {
+            await m.createTable(cashMovementEntries);
           }
         },
         beforeOpen: (details) async {

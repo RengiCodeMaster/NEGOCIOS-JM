@@ -4,7 +4,7 @@ import 'package:negocios_jm/app/theme/app_tokens.dart';
 import 'package:negocios_jm/features/catalog/presentation/stock_screen.dart';
 import 'package:negocios_jm/features/dashboard/presentation/dashboard_placeholder_screen.dart';
 import 'package:negocios_jm/features/debts/presentation/debts_screen.dart';
-import 'package:negocios_jm/features/finance/presentation/finance_placeholder_screen.dart';
+import 'package:negocios_jm/features/finance/presentation/finance_screen.dart';
 import 'package:negocios_jm/features/sales/presentation/new_sale_screen.dart';
 import 'package:negocios_jm/features/settings/presentation/settings_providers.dart';
 import 'package:negocios_jm/features/settings/presentation/settings_screen.dart';
@@ -63,7 +63,7 @@ class _AppShellState extends ConsumerState<AppShell> {
       DashboardPlaceholderScreen(),
       StockScreen(),
       DebtsScreen(),
-      FinancePlaceholderScreen(),
+      FinanceScreen(),
     ];
 
     return LayoutBuilder(

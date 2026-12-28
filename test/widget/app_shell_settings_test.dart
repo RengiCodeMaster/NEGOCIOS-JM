@@ -12,6 +12,9 @@ import 'package:negocios_jm/features/catalog/presentation/catalog_providers.dart
 import 'package:negocios_jm/features/debts/domain/debt.dart';
 import 'package:negocios_jm/features/debts/domain/debts_repository.dart';
 import 'package:negocios_jm/features/debts/presentation/debts_providers.dart';
+import 'package:negocios_jm/features/finance/domain/cash_movement.dart';
+import 'package:negocios_jm/features/finance/domain/finance_repository.dart';
+import 'package:negocios_jm/features/finance/presentation/finance_providers.dart';
 import 'package:negocios_jm/features/settings/domain/business_settings.dart';
 import 'package:negocios_jm/features/settings/domain/settings_repository.dart';
 import 'package:negocios_jm/features/settings/presentation/settings_providers.dart';
@@ -114,6 +117,21 @@ class _EmptyDebtsRepository implements DebtsRepository {
       Stream.value(const []);
 }
 
+class _EmptyFinanceRepository implements FinanceRepository {
+  @override
+  Future<List<CashMovement>> getMovementsInRange({
+    required DateTime start,
+    required DateTime end,
+  }) async =>
+      const [];
+
+  @override
+  Future<CashMovement> saveMovement(CashMovement draft) async => draft;
+
+  @override
+  Stream<List<CashMovement>> watchMovements() => Stream.value(const []);
+}
+
 class _InMemorySettingsRepository implements SettingsRepository {
   _InMemorySettingsRepository(this._current) {
     _controller.add(_current);
@@ -160,6 +178,8 @@ void main() {
           catalogRepositoryProvider
               .overrideWithValue(_EmptyCatalogRepository()),
           debtsRepositoryProvider.overrideWithValue(_EmptyDebtsRepository()),
+          financeRepositoryProvider
+              .overrideWithValue(_EmptyFinanceRepository()),
         ],
         child: const NegociosJmApp(),
       ),
@@ -190,6 +210,8 @@ void main() {
           catalogRepositoryProvider
               .overrideWithValue(_EmptyCatalogRepository()),
           debtsRepositoryProvider.overrideWithValue(_EmptyDebtsRepository()),
+          financeRepositoryProvider
+              .overrideWithValue(_EmptyFinanceRepository()),
         ],
         child: const NegociosJmApp(),
       ),

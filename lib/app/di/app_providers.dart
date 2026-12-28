@@ -4,6 +4,8 @@ import 'package:negocios_jm/features/catalog/data/catalog_repository_impl.dart';
 import 'package:negocios_jm/features/catalog/presentation/catalog_providers.dart';
 import 'package:negocios_jm/features/debts/data/debts_repository_impl.dart';
 import 'package:negocios_jm/features/debts/presentation/debts_providers.dart';
+import 'package:negocios_jm/features/finance/data/finance_repository_impl.dart';
+import 'package:negocios_jm/features/finance/presentation/finance_providers.dart';
 import 'package:negocios_jm/features/sales/data/sales_repository_impl.dart';
 import 'package:negocios_jm/features/sales/presentation/sales_providers.dart';
 import 'package:negocios_jm/features/settings/data/settings_repository_impl.dart';
@@ -29,6 +31,9 @@ List<Override> buildAppOverrides() {
     ),
     debtsRepositoryProvider.overrideWith(
       (ref) => DebtsRepositoryImpl(ref.watch(appDatabaseProvider)),
+    ),
+    financeRepositoryProvider.overrideWith(
+      (ref) => FinanceRepositoryImpl(ref.watch(appDatabaseProvider)),
     ),
   ];
 }
