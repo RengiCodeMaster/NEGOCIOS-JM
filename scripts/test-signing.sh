@@ -22,6 +22,7 @@ reject() {
     echo 'Una prueba negativa permitió la entrega.' >&2
     exit 1
   fi
+  echo "Rechazo esperado comprobado en la línea ${BASH_LINENO[0]}."
 }
 reject bash "$scripts/create-signing-key.sh" test
 reject bash "$scripts/verify-signing.sh"
