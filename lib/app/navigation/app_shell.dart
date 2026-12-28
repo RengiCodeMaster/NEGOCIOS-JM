@@ -72,7 +72,27 @@ class _AppShellState extends ConsumerState<AppShell> {
 
         return Scaffold(
           appBar: AppBar(
-            title: Text(businessName),
+            title: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Image.asset(
+                    'assets/icons/app_logo.png',
+                    width: 28,
+                    height: 28,
+                    semanticLabel: 'Logo Negocios JM',
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Flexible(
+                  child: Text(
+                    businessName,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
             actions: [
               IconButton(
                 tooltip: 'Ajustes del negocio',

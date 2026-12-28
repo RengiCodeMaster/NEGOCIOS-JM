@@ -10,5 +10,21 @@ if [[ ! -d android ]]; then
   cp -r "$scaffold_dir/android" ./android
 fi
 
+# Instala iconos de lanzador (legacy + adaptive Android 8+) y nombre visible del APK.
+if [[ -d assets/icons/android/res && -d android/app/src/main/res ]]; then
+  cp -rf assets/icons/android/res/. android/app/src/main/res/
+fi
+
+manifest="android/app/src/main/AndroidManifest.xml"
+if [[ -f "$manifest" ]]; then
+  python3 -c '
+from pathlib import Path
+p = Path("android/app/src/main/AndroidManifest.xml")
+txt = p.read_text(encoding="utf-8")
+txt = txt.replace("android:label=\"negocios_jm\"", "android:label=\"Negocios JM\"")
+p.write_text(txt, encoding="utf-8")
+'
+fi
+
 flutter pub get
 dart run build_runner build
