@@ -1,93 +1,62 @@
 # QA del corte 01 — Base Flutter, SQLite, tema cálido y ajustes del negocio
 
 - **Spec** — [01-base-tema-ajustes.md](01-base-tema-ajustes.md)
-- **Entorno** — Commit `6211113` (con cambios sin preparar en `docs/specs/index.md` y `scripts/flutter-build.sh`) · subagente QA independiente en sesión limpia (Windows PowerShell, sin Flutter/Android SDK local ni red en sandbox) · `python scripts/verify_cuts.py 01` → `Error: Hay cambios sin preparar fuera de los informes y cortes. Verifica la versión exacta en Git.` (huella no emitida ni al inicio ni al final por `scripts/flutter-build.sh` sucio).
+- **Entorno** — Windows con Git Bash en clon local limpio y GitHub Actions a1622ecbe5eac66fe458144e3e75fdf8bdf0699c · subagente independiente qa_base · 2af6b4e35af031695ffa3694490c8962bc084a9d5b79b5b06ce526d677753a52 · 7c122bba00f3033102bb86bdabbb015ebc93b940e8d7de564b31b5bed4dd6db1
 
 ## Criterios de aceptación
 
 | Criterio | Resultado | Evidencia observada |
 | --- | --- | --- |
-| CA-01 | FAIL (Bloqueado en runtime) | Revisión estática OK: `AppDatabase.migration.onCreate` en `lib/core/database/app_database.dart` inserta `id = 1`, `'Mi Negocio'`, `'S/'`, umbral `5`; `AppColors` en `lib/app/theme/app_tokens.dart` define `#FAF6F0`, `#C84B31`, `#2D6A4F`; `AppShell` muestra `DashboardPlaceholderScreen` en índice `0`. Sin embargo, no se pudo ejecutar la app ni verificar visualmente en dispositivo/emulador ni obtener la huella de `verify_cuts.py 01`. |
-| CA-02 | FAIL (Bloqueado en runtime) | Revisión estática OK: `lib/app/navigation/app_shell.dart` cambia entre `NavigationBar` (`< 600 dp`) y `NavigationRail` (`>= 600 dp`) usando `AppBreakpoints.wideLayout = 600`, con 4 pestañas (`Inicio`, `Stock`, `Deudas`, `Finanzas`) en `IndexedStack` e `IconButton` de `Ajustes` en `AppBar`. No existe widget test para ambos anchos ni se ejecutó revisión visual en dispositivo/emulador. |
-| CA-03 | FAIL (Bloqueado en runtime) | Revisión estática OK: `SettingsScreen` invoca `SaveBusinessSettingsUseCase`, que persiste con `insertOnConflictUpdate` sobre `id = 1`; `AppShell` escucha `businessSettingsStreamProvider` y `SettingsScreen` previsualiza el monto con `currencyFormatterProvider`. Falta evidencia propia de ejecución en app/SQLite real (sin Flutter local y `test/integration` no se ejecuta en `scripts/flutter-verify.sh`). |
-| CA-04 | FAIL (Bloqueado en runtime) | Revisión estática OK: `BusinessSettings.validated(...)` en `lib/features/settings/domain/business_settings.dart` rechaza nombre vacío/`> 60`, moneda vacía/`> 5` y umbral `< 0` lanzando `DomainException` con `field` y mensaje en español; `SettingsScreen._save()` rechaza umbrales no numéricos antes de invocar el caso de uso. No se pudieron ejecutar las pruebas locales ni verificar el flujo UI real; además faltan pruebas unitarias para límites `> 60` y `> 5` caracteres. |
-| CA-05 | PASS | Evidencia propia ejecutada localmente: `python scripts/check_layers.py` → `check_layers: OK (lib).` (`exit 0`); `python scripts/check_placement.py` → `check_placement: OK (lib).` (`exit 0`). Ambos sensores fueron probados además en aislamiento (directorio temporal) aceptando casos válidos y rechazando infracciones prohibidas (ver tabla de sensores en Bloqueos/Hallazgos). |
-| CA-06 | FAIL | No hay Flutter SDK local para ejecutar `flutter test`. Además, `scripts/flutter-verify.sh` solo ejecuta `flutter test test/unit` y **no** ejecuta `test/integration/settings_repository_test.dart` (solo `scripts/flutter-release.sh` lo corre en modo `--release`). Aunque el implementador reporta éxito del Run #5 de GitHub Actions (`51844626149`), no fue posible consultar `api.github.com` desde este entorno sandboxed ni confirmar la ejecución de la prueba de integración en CI. |
+| CA-01 | FAIL | SQLite en memoria devolvió Mi Negocio, S/ y 5. AppDatabase inserta el registro 1 y los tokens coinciden con #FAF6F0, #C84B31 y #2D6A4F. Falta la fuente aprobada y comprobar el arranque Android con el tema aplicado. |
+| CA-02 | PASS | app_shell_settings_test.dart comprobó NavigationBar a 400 × 800 y NavigationRail a 800 × 600. AppShell usa el límite inclusivo de 600 dp, las cuatro etiquetas y Ajustes del negocio en AppBar. |
+| CA-03 | FAIL | settings_repository_test.dart leyó Chupetes María, $ y 4 en la misma conexión en memoria. El widget usa un repositorio simulado. Falta verificar encabezado y moneda tras cerrar y reabrir la app con el archivo SQLite. |
+| CA-04 | FAIL | settings_domain_test.dart rechazó nombre y moneda vacíos, umbral −1 y longitudes 61 y 6. El widget comprueba el error de nombre con repositorio simulado. Falta observar errores de moneda y umbral, incluida entrada no numérica, y comprobar el registro SQLite intacto. |
+| CA-05 | PASS | check_layers.py y check_placement.py devolvieron 0 directamente y en verify.sh. Dominio valida, presentación delega al caso de uso y datos escribe mediante Drift parametrizado. |
+| CA-06 | PASS | [Registro de pruebas](https://github.com/RengiCodeMaster/NEGOCIOS-JM/actions/runs/52226973866/job/161505750607) con 47 pruebas unitarias y de integración aprobadas, incluidas siete de ajustes, dos de moneda y dos de SQLite. También pasaron nueve de widgets. |
 
 ## Pruebas en navegador
 
 | Flujo probado | Resultado | Errores de consola | Errores de red |
 | --- | --- | --- | --- |
-| No aplica — app Android nativa offline (Flutter, sin cliente web en v1) | No aplica — app móvil sin versión web | No aplica | No aplica |
+| Inicio y Ajustes | No aplica — aplicación Android sin versión web | Sin consola web | Sin flujo HTTP |
 
 ## Pruebas negativas de permisos
 
-Indica qué comprobaciones quedaron bloqueadas o fuera de alcance y por qué.
+La aplicación se usa localmente y carece de cuentas y endpoints.
 
 | Caso | Resultado esperado | Resultado observado | PASS / FAIL |
 | --- | --- | --- | --- |
-| Solicitud sin autenticar | 401 | No aplica — app 100 % offline de un solo dueño/a sin servidor, cuentas ni login según `ARCHITECTURE.md` | No aplica — sin autenticación remota |
-| Cuenta autenticada sin permiso | 403 | No aplica — un solo rol local (dueño/a del negocio) sin backend ni RBAC | No aplica — sin roles ni servidor |
-| Acceso a datos ajenos | Acceso denegado según la spec, sin revelar ni modificar datos | No aplica — base SQLite única en directorio privado (`getApplicationDocumentsDirectory()`) sin acceso remoto ni multiusuario | No aplica — sin multiusuario |
-
-## Verificación aislada de sensores
-
-| Sensor | Caso probado | Esperado | Observado |
-| --- | --- | --- | --- |
-| `scripts/check_layers.py` | Estructura válida (`domain`, `data`, `presentation`, `app`, `core`, `main.dart`) | `exit 0` | `exit 0` (`check_layers: OK`) |
-| `scripts/check_layers.py` | `domain` importa `package:flutter/material.dart` | `exit 1` | `exit 1` (`domain no puede importar Flutter/Riverpod`) |
-| `scripts/check_layers.py` | `domain` importa `package:flutter_riverpod/flutter_riverpod.dart` | `exit 1` | `exit 1` (`domain no puede importar Flutter/Riverpod`) |
-| `scripts/check_layers.py` | `domain` importa `package:drift/drift.dart` y `package:drift/native.dart` | `exit 1` | `exit 1` (`domain no puede importar Drift`) |
-| `scripts/check_layers.py` | `presentation` importa `../data/y.dart` | `exit 1` | `exit 1` (`presentation no puede importar data directamente`) |
-| `scripts/check_layers.py` | `data` importa `../presentation/y.dart` | `exit 1` | `exit 1` (`data no puede importar presentation`) |
-| `scripts/check_layers.py` | `core` importa `../features/a/domain/y.dart` y `../app/app.dart` | `exit 1` | `exit 1` (`core no puede importar feature` / `app`) |
-| `scripts/check_layers.py` | `domain` importa `package:negocios_jm/features/a/data/y.dart` | `exit 1` | `exit 1` (`domain no puede importar data`) |
-| `scripts/check_layers.py` | `domain` importa `package:negocios_jm/features/a/presentation/y.dart` | `exit 1` | `exit 1` (`domain no puede importar presentation`) |
-| `scripts/check_layers.py` | Borde: `domain` importa `package:negocios_jm/core/database/app_database.dart` | Debería bloquearse idealmente | `exit 0` (gap menor registrado en Hallazgos; `domain/` actual no la importa) |
-| `scripts/check_placement.py` | Estructura válida | `exit 0` | `exit 0` (`check_placement: OK`) |
-| `scripts/check_placement.py` | Carpeta extra `utils/` en raíz de `lib/` | `exit 1` | `exit 1` (`entrada no permitida en la raíz de lib/`) |
-| `scripts/check_placement.py` | `SaveFooUseCase` en `data/` | `exit 1` | `exit 1` (`caso de uso ... debe ubicarse en domain/`) |
-| `scripts/check_placement.py` | `FooRepositoryImpl` en `domain/` | `exit 1` | `exit 1` (`clase de persistencia ... debe ubicarse en data/`) |
-| `scripts/check_placement.py` | `foo_test.dart` en `core/` | `exit 1` | `exit 1` (`los archivos de prueba (*_test.dart) deben vivir en test/`) |
-| `scripts/check_placement.py` | Subcarpeta `utils/` en `lib/features/a/` | `exit 1` | `exit 1` (`solo se permiten domain/, data/ y presentation/`) |
-| `scripts/check_placement.py` | `HomeScreen` en `domain/` | `exit 1` | `exit 1` (`clase de interfaz ... debe ubicarse en presentation/`) |
+| Solicitud sin autenticar | 401 | Sin rutas privadas | No aplica — sin servidor |
+| Cuenta autenticada sin permiso | 403 | Sin roles remotos | No aplica — acceso local único |
+| Acceso a datos ajenos | Acceso denegado según la spec, sin revelar ni modificar datos | Sin cuentas separadas | No aplica — un propietario por dispositivo |
 
 ## Bloqueos y comprobaciones que no aplican
 
-- **Bloqueo de huella de corte (`verify_cuts.py 01`)** — Falla por cambios sin preparar en `scripts/flutter-build.sh`. Impide validar la versión exacta en Git y comparar huellas antes/después.
-- **Bloqueo de entorno Flutter/Android** — Flutter y Android SDK no están instalados localmente en esta PC; no es posible ejecutar `flutter analyze`, `flutter test` ni inspección visual en emulador o teléfono físico desde el subagente.
-- **Bloqueo de red en sandbox** — La consulta a `https://api.github.com/repos/RengiCodeMaster/NEGOCIOS-JM/actions/runs/51844626149` falló por resolución de DNS (`No se puede resolver el nombre remoto: 'api.github.com'`). No se pudo verificar de forma independiente el estado, `head_sha`, jobs ni artefacto del Run #5.
-- **No aplica** — Pruebas de navegador web y pruebas negativas 401/403/acceso cruzado (app Android 100 % offline sin autenticación ni servidor).
+- Las huellas de python3 scripts/verify_cuts.py 01 coincidieron antes y después. bash scripts/verify.sh terminó con 0 y avisó que omitía Flutter. Flutter y adb no están disponibles localmente y se excluyeron instalaciones. La ejecución remota no acredita revisión visual en móvil y tablet, textos largos, estados de carga y error, contraste, teclado, foco, movimiento reducido ni áreas táctiles. Quedan pendientes las comprobaciones de CA-01, CA-03 y CA-04 señaladas como FAIL por evidencia insuficiente.
+- La base se abre en getApplicationDocumentsDirectory(). Falta verificar los permisos efectivos del APK. [Seguridad](https://github.com/RengiCodeMaster/NEGOCIOS-JM/actions/runs/52226973866/job/161505750296) terminó correctamente con cero fugas de Gitleaks y cero hallazgos de Semgrep en 133 archivos. Sesiones, CORS, CSRF y cabeceras HTTP no aplican por ausencia de backend. El corte estándar no requiere plan ni seed.
 
 ## Hallazgos
 
-- **H-01 (Bloqueante) — Cambio sin preparar y shebang roto en `scripts/flutter-build.sh` (`verify_cuts.py 01`)**
-  1. Estado del árbol Git al iniciar QA (`git status` y `git diff scripts/flutter-build.sh`).
-  2. Ejecutar `python scripts/verify_cuts.py 01`.
-  - **Esperado** — Árbol limpio respecto al código/scripts del commit evaluado y shebang `#!/usr/bin/env bash` en columna 1, permitiendo emitir la huella de QA.
-  - **Observado** — `scripts/flutter-build.sh` tiene dos espacios iniciales (`  #!/usr/bin/env bash`) sin commitear y `verify_cuts.py 01` aborta con `Error: Hay cambios sin preparar fuera de los informes y cortes. Verifica la versión exacta en Git.`
+- [Evidencia histórica H-01 a H-05](https://github.com/RengiCodeMaster/NEGOCIOS-JM/blob/a1622ecbe5eac66fe458144e3e75fdf8bdf0699c/docs/specs/01-base-tema-ajustes.qa.md). En el clon limpio se resolvió H-01 sobre el encabezado de flutter-build.sh y las huellas. La CI ya ejecuta integración, límites, es_PE y widgets (H-02 y H-04). H-03 persiste. Para H-05, check_layers.py ahora prohíbe explícitamente importar core/database desde dominio según revisión estática.
 
-- **H-02 (Bloqueante para CA-06 en CI) — `scripts/flutter-verify.sh` omite `test/integration`**
-  1. Revisar `scripts/flutter-verify.sh` (línea 16) y `scripts/flutter-release.sh` (línea 6).
-  2. En el workflow `--ci` (`bash scripts/verify.sh --ci`), solo se ejecuta `flutter-verify.sh` (`flutter test test/unit`), no `flutter-release.sh`.
-  - **Esperado** — La prueba de integración SQLite en memoria (`test/integration/settings_repository_test.dart`) debe ejecutarse en la verificación del corte `01` (`CA-06`).
-  - **Observado** — `scripts/flutter-verify.sh` solo corre `flutter test test/unit`, por lo que `test/integration/` queda fuera del job `verify` de CI salvo que se ejecute `--release`.
+- **Tipografía de Inicio y Ajustes, CA-01**
+  1. Usar el checkout limpio de a1622ec.
+  2. Ejecutar git ls-files assets/fonts y revisar pubspec.yaml y lib/app/theme/app_theme.dart.
+  - **Esperado** — Plus Jakarta Sans empaquetada y aplicada sin red según DESIGN.md.
+  - **Observado** — Ninguna fuente versionada, declarada o seleccionada en el tema.
 
-- **H-03 (Menor) — Tipografía `Plus Jakarta Sans` de `docs/DESIGN.md` no empaquetada**
-  1. Revisar `pubspec.yaml`, `lib/app/theme/app_theme.dart` y existencia de `assets/fonts/`.
-  - **Esperado** — `docs/DESIGN.md` especifica `Plus Jakarta Sans` empaquetada localmente en `assets/fonts/` (100 % offline).
-  - **Observado** — No existe `assets/fonts/`, `pubspec.yaml` no tiene sección `fonts:` y `app_theme.dart` no define `fontFamily` (usa la fuente del sistema Android).
+- **Alcance de la versión, CA-01**
+  1. Comparar la spec 01 con AppDatabase, AppShell y SettingsScreen.
+  2. Revisar schemaVersion, destinos y tarjeta de respaldo.
+  - **Esperado** — Esquema inicial 1 y secciones provisionales.
+  - **Observado** — Esquema 5 y funciones de cortes posteriores aún pendientes en el índice. Esta revisión no acredita esos cortes.
 
-- **H-04 (Menor) — Cobertura de pruebas unitarias/widget y locale por defecto**
-  1. Revisar `test/unit/settings_domain_test.dart`, `test/unit/currency_formatter_test.dart` y ausencia de widget tests.
-  - **Esperado** — Probar también límites de longitud (`> 60` nombre, `> 5` moneda), el locale por defecto `'es_PE'` en `CurrencyFormatter` y navegación/responsividad de `AppShell` (`< 600 dp` / `>= 600 dp`) y `SettingsScreen`.
-  - **Observado** — `currency_formatter_test.dart` solo prueba `locale: 'en_US'`; no hay tests de longitud máxima ni widget tests de `AppShell`/`SettingsScreen`.
-
-- **H-05 (Menor / Mejora de sensor) — `check_layers.py` no bloquea `domain → core/database/*`**
-  1. Ejecutado en aislamiento con `import 'package:negocios_jm/core/database/app_database.dart';` dentro de `features/a/domain/x.dart`.
-  - **Esperado** — Mantener `domain/` desacoplado de Drift/SQLite también a través de `core/database/`.
-  - **Observado** — `check_layers.py` devuelve `exit 0` (no prohibido por la regla actual; hoy `lib/features/settings/domain/` cumple y no la importa).
+- **Fallo de verificación de la versión tras las pruebas de CA-06**
+  1. Abrir el registro de verify enlazado en CA-06.
+  2. Consultar el ensayo de firma con identidad efímera.
+  - **Esperado** — Finalización correcta de la verificación.
+  - **Observado** — Tras compilar el APK y mostrar el certificado de ensayo, el proceso terminó con código 1 a las 04:56:32 UTC del 28 de diciembre de 2026. El registro no identifica la instrucción fallida. Este fallo es posterior a las pruebas Flutter.
 
 ## Veredicto
 
-**DEVUELTO** — Bloqueos de verificación y brecha en ejecución de pruebas: (1) `python scripts/verify_cuts.py 01` falla por cambio sin preparar y shebang roto en `scripts/flutter-build.sh`; (2) `scripts/flutter-verify.sh` no ejecuta `test/integration` en `--ci` (necesario para `CA-06`); y (3) no fue posible verificar de forma propia ni la ejecución Flutter/UI (`CA-01`..`CA-04`, `CA-06`) ni los metadatos del Run #5 de GitHub Actions desde este entorno. Solo `CA-05` quedó completamente verificado con evidencia propia (incluyendo pruebas aisladas de ambos sensores).
+**DEVUELTO** — Faltan comprobaciones en Android y la fuente aprobada. La versión excede el alcance de la spec y su verificación remota falló.

@@ -16,6 +16,7 @@ ThemeData buildAppTheme() {
 
   return ThemeData(
     useMaterial3: true,
+    fontFamily: 'Plus Jakarta Sans',
     colorScheme: colorScheme,
     scaffoldBackgroundColor: AppColors.background,
     cardTheme: CardThemeData(
@@ -34,6 +35,7 @@ ThemeData buildAppTheme() {
       scrolledUnderElevation: 0,
       centerTitle: false,
       titleTextStyle: TextStyle(
+        fontFamily: 'Plus Jakarta Sans',
         fontSize: 20,
         fontWeight: FontWeight.w700,
         color: AppColors.textPrimary,

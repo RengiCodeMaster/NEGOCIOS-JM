@@ -221,6 +221,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(NavigationBar), findsOneWidget);
+    final theme = Theme.of(tester.element(find.byType(NavigationBar)));
+    expect(theme.textTheme.bodyMedium?.fontFamily, 'Plus Jakarta Sans');
+    expect(theme.appBarTheme.titleTextStyle?.fontFamily, 'Plus Jakarta Sans');
     expect(find.byType(NavigationRail), findsNothing);
     expect(find.text('Mi Negocio'), findsOneWidget);
   });
@@ -282,9 +285,28 @@ void main() {
     expect((await repo.getSettings()).businessName, 'Mi Negocio');
 
     await tester.enterText(nameField, 'Chupetes María');
+    final currencyField = find.byType(TextField).at(1);
+    final thresholdField = find.byType(TextField).at(2);
+    await tester.enterText(currencyField, ' ');
+    await tester.tap(find.text('Guardar cambios'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Indica el símbolo de moneda'), findsOneWidget);
+    expect((await repo.getSettings()).currencySymbol, 'S/');
+    await tester.enterText(currencyField, r'$');
+    for (final invalid in ['-1', 'abc']) {
+      await tester.enterText(thresholdField, invalid);
+      await tester.tap(find.text('Guardar cambios'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('0 o mayor'), findsOneWidget);
+      expect((await repo.getSettings()).defaultLowStockThreshold, 5);
+      expect((await repo.getSettings()).businessName, 'Mi Negocio');
+    }
+    await tester.enterText(thresholdField, '4');
     await tester.tap(find.text('Guardar cambios'));
     await tester.pumpAndSettle();
 
     expect((await repo.getSettings()).businessName, 'Chupetes María');
+    expect((await repo.getSettings()).currencySymbol, r'$');
+    expect((await repo.getSettings()).defaultLowStockThreshold, 4);
   });
 }
