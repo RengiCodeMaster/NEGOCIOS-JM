@@ -146,10 +146,14 @@ void main() {
     await tester.pumpAndSettle();
 
     // Cambiar a Fiado sin cliente.
-    await tester.tap(find.text('Fiado'));
+    final fiadoTab = find.text('Fiado');
+    await tester.ensureVisible(fiadoTab);
+    await tester.tap(fiadoTab);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Registrar fiado'));
+    final submitFiado = find.text('Registrar fiado');
+    await tester.ensureVisible(submitFiado);
+    await tester.tap(submitFiado);
     await tester.pumpAndSettle();
 
     expect(
@@ -159,10 +163,14 @@ void main() {
     expect(salesRepo.created, isEmpty);
 
     // Volver a Contado y confirmar venta: debe aparecer diálogo de stock insuficiente.
-    await tester.tap(find.text('Contado'));
+    final contadoTab = find.text('Contado');
+    await tester.ensureVisible(contadoTab);
+    await tester.tap(contadoTab);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Confirmar venta'));
+    final submitContado = find.text('Confirmar venta');
+    await tester.ensureVisible(submitContado);
+    await tester.tap(submitContado);
     await tester.pumpAndSettle();
 
     expect(find.text('Stock insuficiente'), findsOneWidget);

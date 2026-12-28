@@ -326,7 +326,7 @@ class _NewSaleScreenState extends ConsumerState<NewSaleScreen> {
                           )
                         else
                           DropdownButtonFormField<int?>(
-                            value: _selectedCustomerId,
+                            initialValue: _selectedCustomerId,
                             decoration:
                                 const InputDecoration(labelText: 'Selecciona'),
                             items: [
