@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:negocios_jm/app/theme/app_tokens.dart';
 import 'package:negocios_jm/features/catalog/presentation/stock_screen.dart';
 import 'package:negocios_jm/features/dashboard/presentation/dashboard_placeholder_screen.dart';
-import 'package:negocios_jm/features/debts/presentation/debts_placeholder_screen.dart';
+import 'package:negocios_jm/features/debts/presentation/debts_screen.dart';
 import 'package:negocios_jm/features/finance/presentation/finance_placeholder_screen.dart';
 import 'package:negocios_jm/features/sales/presentation/new_sale_screen.dart';
 import 'package:negocios_jm/features/settings/presentation/settings_providers.dart';
@@ -62,7 +62,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     const pages = [
       DashboardPlaceholderScreen(),
       StockScreen(),
-      DebtsPlaceholderScreen(),
+      DebtsScreen(),
       FinancePlaceholderScreen(),
     ];
 

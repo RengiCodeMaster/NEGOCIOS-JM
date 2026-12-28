@@ -109,6 +109,19 @@ class SaleItemEntries extends Table {
   RealColumn get subtotal => real()();
 }
 
+/// Abonos totales o parciales registrados a cuentas fiadas de clientes.
+class DebtPaymentEntries extends Table {
+  @override
+  String get tableName => 'debt_payments';
+
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get customerId => integer().references(CustomerEntries, #id)();
+  RealColumn get amount => real()();
+  TextColumn get paymentMethod => text()(); // efectivo | yape_plin | otro
+  TextColumn get note => text().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
+}
+
 @DriftDatabase(
   tables: [
     BusinessSettingsEntries,
@@ -118,6 +131,7 @@ class SaleItemEntries extends Table {
     CustomerEntries,
     SaleEntries,
     SaleItemEntries,
+    DebtPaymentEntries,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -127,7 +141,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -153,6 +167,9 @@ class AppDatabase extends _$AppDatabase {
             await m.createTable(customerEntries);
             await m.createTable(saleEntries);
             await m.createTable(saleItemEntries);
+          }
+          if (from < 4) {
+            await m.createTable(debtPaymentEntries);
           }
         },
         beforeOpen: (details) async {

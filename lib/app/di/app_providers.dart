@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:negocios_jm/core/database/app_database.dart';
 import 'package:negocios_jm/features/catalog/data/catalog_repository_impl.dart';
 import 'package:negocios_jm/features/catalog/presentation/catalog_providers.dart';
+import 'package:negocios_jm/features/debts/data/debts_repository_impl.dart';
+import 'package:negocios_jm/features/debts/presentation/debts_providers.dart';
 import 'package:negocios_jm/features/sales/data/sales_repository_impl.dart';
 import 'package:negocios_jm/features/sales/presentation/sales_providers.dart';
 import 'package:negocios_jm/features/settings/data/settings_repository_impl.dart';
@@ -24,6 +26,9 @@ List<Override> buildAppOverrides() {
     ),
     salesRepositoryProvider.overrideWith(
       (ref) => SalesRepositoryImpl(ref.watch(appDatabaseProvider)),
+    ),
+    debtsRepositoryProvider.overrideWith(
+      (ref) => DebtsRepositoryImpl(ref.watch(appDatabaseProvider)),
     ),
   ];
 }

@@ -9,6 +9,9 @@ import 'package:negocios_jm/features/catalog/domain/category.dart';
 import 'package:negocios_jm/features/catalog/domain/product.dart';
 import 'package:negocios_jm/features/catalog/domain/stock_movement.dart';
 import 'package:negocios_jm/features/catalog/presentation/catalog_providers.dart';
+import 'package:negocios_jm/features/debts/domain/debt.dart';
+import 'package:negocios_jm/features/debts/domain/debts_repository.dart';
+import 'package:negocios_jm/features/debts/presentation/debts_providers.dart';
 import 'package:negocios_jm/features/settings/domain/business_settings.dart';
 import 'package:negocios_jm/features/settings/domain/settings_repository.dart';
 import 'package:negocios_jm/features/settings/presentation/settings_providers.dart';
@@ -62,6 +65,55 @@ class _EmptyCatalogRepository implements CatalogRepository {
       Stream.value(const []);
 }
 
+class _EmptyDebtsRepository implements DebtsRepository {
+  @override
+  Future<void> archiveCustomer(int customerId) async {}
+
+  @override
+  Future<List<CustomerDebtSummary>> getActiveCustomerSummaries() async =>
+      const [];
+
+  @override
+  Future<List<CustomerDebtSaleEntry>> getCreditSalesForCustomer(
+    int customerId,
+  ) async =>
+      const [];
+
+  @override
+  Future<CustomerDebtSummary?> getCustomerSummary(int customerId) async => null;
+
+  @override
+  Future<List<DebtPayment>> getPaymentsForCustomer(int customerId) async =>
+      const [];
+
+  @override
+  Future<DebtPayment> registerPayment({
+    required int customerId,
+    required double amount,
+    required String paymentMethod,
+    String? note,
+    DateTime? now,
+  }) =>
+      throw UnimplementedError();
+
+  @override
+  Future<DebtCustomer> saveCustomer({
+    int? id,
+    required String name,
+    String? phone,
+    DateTime? now,
+  }) =>
+      throw UnimplementedError();
+
+  @override
+  Stream<List<CustomerDebtSummary>> watchActiveCustomerSummaries() =>
+      Stream.value(const []);
+
+  @override
+  Stream<List<DebtPayment>> watchPaymentsForCustomer(int customerId) =>
+      Stream.value(const []);
+}
+
 class _InMemorySettingsRepository implements SettingsRepository {
   _InMemorySettingsRepository(this._current) {
     _controller.add(_current);
@@ -107,6 +159,7 @@ void main() {
           settingsRepositoryProvider.overrideWithValue(repo),
           catalogRepositoryProvider
               .overrideWithValue(_EmptyCatalogRepository()),
+          debtsRepositoryProvider.overrideWithValue(_EmptyDebtsRepository()),
         ],
         child: const NegociosJmApp(),
       ),
@@ -136,6 +189,7 @@ void main() {
           settingsRepositoryProvider.overrideWithValue(repo),
           catalogRepositoryProvider
               .overrideWithValue(_EmptyCatalogRepository()),
+          debtsRepositoryProvider.overrideWithValue(_EmptyDebtsRepository()),
         ],
         child: const NegociosJmApp(),
       ),
