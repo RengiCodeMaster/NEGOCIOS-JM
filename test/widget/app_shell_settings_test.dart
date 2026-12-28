@@ -9,6 +9,9 @@ import 'package:negocios_jm/features/catalog/domain/category.dart';
 import 'package:negocios_jm/features/catalog/domain/product.dart';
 import 'package:negocios_jm/features/catalog/domain/stock_movement.dart';
 import 'package:negocios_jm/features/catalog/presentation/catalog_providers.dart';
+import 'package:negocios_jm/features/dashboard/domain/dashboard_repository.dart';
+import 'package:negocios_jm/features/dashboard/domain/dashboard_summary.dart';
+import 'package:negocios_jm/features/dashboard/presentation/dashboard_providers.dart';
 import 'package:negocios_jm/features/debts/domain/debt.dart';
 import 'package:negocios_jm/features/debts/domain/debts_repository.dart';
 import 'package:negocios_jm/features/debts/presentation/debts_providers.dart';
@@ -132,6 +135,35 @@ class _EmptyFinanceRepository implements FinanceRepository {
   Stream<List<CashMovement>> watchMovements() => Stream.value(const []);
 }
 
+class _EmptyDashboardRepository implements DashboardRepository {
+  static const _empty = DashboardSummary(
+    grossSales: 0,
+    salesProfit: 0,
+    extraIncome: 0,
+    expenses: 0,
+    netProfit: 0,
+    cashInHand: 0,
+    pendingDebts: 0,
+    dailyPoints: [],
+    topProducts: [],
+    lowStockAlerts: [],
+  );
+
+  @override
+  Future<DashboardSummary> getSummary(
+    DashboardPeriod period, {
+    DateTime? now,
+  }) async =>
+      _empty;
+
+  @override
+  Stream<DashboardSummary> watchSummary(
+    DashboardPeriod period, {
+    DateTime? now,
+  }) =>
+      Stream.value(_empty);
+}
+
 class _InMemorySettingsRepository implements SettingsRepository {
   _InMemorySettingsRepository(this._current) {
     _controller.add(_current);
@@ -180,6 +212,8 @@ void main() {
           debtsRepositoryProvider.overrideWithValue(_EmptyDebtsRepository()),
           financeRepositoryProvider
               .overrideWithValue(_EmptyFinanceRepository()),
+          dashboardRepositoryProvider
+              .overrideWithValue(_EmptyDashboardRepository()),
         ],
         child: const NegociosJmApp(),
       ),
@@ -212,6 +246,8 @@ void main() {
           debtsRepositoryProvider.overrideWithValue(_EmptyDebtsRepository()),
           financeRepositoryProvider
               .overrideWithValue(_EmptyFinanceRepository()),
+          dashboardRepositoryProvider
+              .overrideWithValue(_EmptyDashboardRepository()),
         ],
         child: const NegociosJmApp(),
       ),
