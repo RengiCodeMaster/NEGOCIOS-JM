@@ -25,7 +25,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     final formatter = ref.watch(currencyFormatterProvider);
     final currencySymbol = settings?.currencySymbol ?? 'S/';
 
-    return summaryAsync.when(
+    return Material(
+      type: MaterialType.transparency,
+      child: summaryAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (error, _) => Center(
         child: Padding(
@@ -247,6 +249,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           },
         );
       },
+      ),
     );
   }
 }

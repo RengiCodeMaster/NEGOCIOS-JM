@@ -46,56 +46,66 @@ class _FakeDashboardRepo implements DashboardRepository {
 }
 
 void main() {
+  const sampleSummary = DashboardSummary(
+    grossSales: 80,
+    salesProfit: 40,
+    extraIncome: 10,
+    expenses: 15,
+    netProfit: 35,
+    cashInHand: 55,
+    pendingDebts: 20,
+    dailyPoints: [
+      DailyCashPoint(label: 'L', income: 20, expense: 5),
+      DailyCashPoint(label: 'M', income: 15, expense: 10),
+    ],
+    topProducts: [
+      TopProductProfit(
+        productId: 1,
+        productName: 'Chupete fresa',
+        quantitySold: 20,
+        profit: 25,
+      ),
+    ],
+    lowStockAlerts: [
+      LowStockAlert(
+        productId: 1,
+        productName: 'Gelatina fresa',
+        unitLabel: 'vaso',
+        stockQuantity: 3,
+        threshold: 5,
+      ),
+    ],
+  );
+
   testWidgets(
       'renderiza pantalla maestra con gráficos y alertas en móvil y tablet',
       (tester) async {
-    const summary = DashboardSummary(
-      grossSales: 80,
-      salesProfit: 40,
-      extraIncome: 10,
-      expenses: 15,
-      netProfit: 35,
-      cashInHand: 55,
-      pendingDebts: 20,
-      dailyPoints: [
-        DailyCashPoint(label: 'L', income: 20, expense: 5),
-        DailyCashPoint(label: 'M', income: 15, expense: 10),
-      ],
-      topProducts: [
-        TopProductProfit(
-          productId: 1,
-          productName: 'Chupete fresa',
-          quantitySold: 20,
-          profit: 25,
-        ),
-      ],
-      lowStockAlerts: [
-        LowStockAlert(
-          productId: 1,
-          productName: 'Gelatina fresa',
-          unitLabel: 'vaso',
-          stockQuantity: 3,
-          threshold: 5,
-        ),
-      ],
-    );
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    tester.view.devicePixelRatio = 1.0;
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          settingsRepositoryProvider.overrideWithValue(_FakeSettingsRepo()),
-          dashboardRepositoryProvider
-              .overrideWithValue(_FakeDashboardRepo(summary)),
-        ],
-        child: const MaterialApp(home: DashboardScreen()),
-      ),
-    );
-    await tester.pumpAndSettle();
+    for (final viewport in const [Size(400, 1400), Size(900, 1400)]) {
+      tester.view.physicalSize = viewport;
 
-    expect(find.byType(IncomeExpenseBarChart), findsOneWidget);
-    expect(find.byType(TopProductsBarList), findsOneWidget);
-    expect(find.byType(StockLevelMeter), findsOneWidget);
-    expect(find.text('Chupete fresa'), findsOneWidget);
-    expect(find.text('Gelatina fresa'), findsOneWidget);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            settingsRepositoryProvider.overrideWithValue(_FakeSettingsRepo()),
+            dashboardRepositoryProvider
+                .overrideWithValue(_FakeDashboardRepo(sampleSummary)),
+          ],
+          child: const MaterialApp(
+            home: Scaffold(body: DashboardScreen()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(IncomeExpenseBarChart), findsOneWidget);
+      expect(find.byType(TopProductsBarList), findsOneWidget);
+      expect(find.byType(StockLevelMeter), findsOneWidget);
+      expect(find.text('Chupete fresa'), findsOneWidget);
+      expect(find.text('Gelatina fresa'), findsOneWidget);
+    }
   });
 }

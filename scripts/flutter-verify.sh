@@ -13,7 +13,7 @@ if ! command -v flutter >/dev/null 2>&1; then
 fi
 
 flutter analyze --no-fatal-infos
-flutter test test/unit test/integration
+flutter test --reporter expanded test/unit test/integration
 if [[ -d test/widget ]]; then
-  flutter test test/widget
+  flutter test --reporter expanded test/widget
 fi

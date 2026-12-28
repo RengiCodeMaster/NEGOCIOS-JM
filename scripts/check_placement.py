@@ -9,6 +9,7 @@ from pathlib import Path
 
 ALLOWED_TOP = {"app", "core", "features", "main.dart"}
 ALLOWED_FEATURE_LAYERS = {"domain", "data", "presentation"}
+MAX_LIB_FILE_LINES = 350
 CLASS_RE = re.compile(r"^\s*(?:abstract\s+)?(?:final\s+)?(?:base\s+)?(?:sealed\s+)?class\s+(\w+)", re.MULTILINE)
 
 
@@ -41,9 +42,15 @@ def check_placement(lib_root: Path) -> list[str]:
         if dart_file.name.endswith("_test.dart"):
             errors.append(f"{rel_str}: los archivos de prueba (*_test.dart) deben vivir en test/, no en lib/.")
 
+        text = dart_file.read_text(encoding="utf-8")
+        line_count = len(text.splitlines())
+        if not dart_file.name.endswith(".g.dart") and line_count > MAX_LIB_FILE_LINES:
+            errors.append(
+                f"{rel_str}: tiene {line_count} líneas (máximo permitido {MAX_LIB_FILE_LINES}); divide responsabilidades."
+            )
+
         if len(rel_parts) >= 3 and rel_parts[0] == "features":
             layer = rel_parts[2]
-            text = dart_file.read_text(encoding="utf-8")
             for match in CLASS_RE.finditer(text):
                 cls = match.group(1)
                 if layer != "data" and (cls.endswith("Dao") or cls.endswith("Table") or cls.endswith("RepositoryImpl")):

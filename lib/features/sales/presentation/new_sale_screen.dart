@@ -6,6 +6,7 @@ import 'package:negocios_jm/features/catalog/presentation/catalog_providers.dart
 import 'package:negocios_jm/features/sales/domain/create_sale_use_case.dart';
 import 'package:negocios_jm/features/sales/domain/sale.dart';
 import 'package:negocios_jm/features/sales/presentation/sales_providers.dart';
+import 'package:negocios_jm/features/sales/presentation/widgets/sale_checkout_card.dart';
 import 'package:negocios_jm/features/settings/presentation/settings_providers.dart';
 
 class NewSaleScreen extends ConsumerStatefulWidget {
@@ -49,11 +50,9 @@ class _NewSaleScreenState extends ConsumerState<NewSaleScreen> {
   }
 
   List<SaleItemDraft> _buildDraftItems(List<Product> products) {
-    final items = <SaleItemDraft>[];
-    for (final product in products) {
-      final qty = _quantities[product.id] ?? 0;
-      if (qty > 0) {
-        items.add(
+    return [
+      for (final product in products)
+        if ((_quantities[product.id] ?? 0) > 0)
           SaleItemDraft(
             productId: product.id,
             productName: product.name,
@@ -61,22 +60,21 @@ class _NewSaleScreenState extends ConsumerState<NewSaleScreen> {
             unitCostAtSale: product.unitCost,
             salePriceAtSale: product.salePrice,
             availableStock: product.stockQuantity,
-            quantity: qty,
+            quantity: _quantities[product.id]!,
           ),
-        );
-      }
-    }
-    return items;
+    ];
   }
 
   Future<void> _submit(
-    List<Product> products, {
+    List<Product> products,
+    List<Customer> customers, {
     bool confirmStockShortage = false,
   }) async {
     setState(() => _formError = null);
 
     final items = _buildDraftItems(products);
-    final rawInitial = _initialPaymentController.text.trim().replaceAll(',', '.');
+    final rawInitial =
+        _initialPaymentController.text.trim().replaceAll(',', '.');
     final initialPayment = _saleType == SaleType.fiado
         ? (rawInitial.isEmpty ? 0.0 : double.tryParse(rawInitial))
         : 0.0;
@@ -86,13 +84,15 @@ class _NewSaleScreenState extends ConsumerState<NewSaleScreen> {
       return;
     }
 
+    final useNewCustomer = _creatingCustomer || customers.isEmpty;
+
     setState(() => _saving = true);
     try {
       final result = await ref.read(createSaleUseCaseProvider)(
         type: _saleType,
         paymentMethod: _paymentMethod,
-        customerId: _creatingCustomer ? null : _selectedCustomerId,
-        newCustomerName: _creatingCustomer ? _newCustomerController.text : null,
+        customerId: useNewCustomer ? null : _selectedCustomerId,
+        newCustomerName: useNewCustomer ? _newCustomerController.text : null,
         items: items,
         initialPayment: initialPayment,
         note: _noteController.text,
@@ -131,7 +131,7 @@ class _NewSaleScreenState extends ConsumerState<NewSaleScreen> {
           ),
         );
         if (confirmed == true && mounted) {
-          await _submit(products, confirmStockShortage: true);
+          await _submit(products, customers, confirmStockShortage: true);
         }
         return;
       }
@@ -159,11 +159,11 @@ class _NewSaleScreenState extends ConsumerState<NewSaleScreen> {
   @override
   Widget build(BuildContext context) {
     final productsAsync = ref.watch(activeProductsStreamProvider);
-    final customersAsync = ref.watch(customersStreamProvider);
+    final customers =
+        ref.watch(customersStreamProvider).valueOrNull ?? const <Customer>[];
     final settings = ref.watch(businessSettingsStreamProvider).valueOrNull;
     final formatter = ref.watch(currencyFormatterProvider);
     final currencySymbol = settings?.currencySymbol ?? 'S/';
-    final customers = customersAsync.valueOrNull ?? const <Customer>[];
 
     return Scaffold(
       appBar: AppBar(title: const Text('Nueva venta')),
@@ -173,11 +173,6 @@ class _NewSaleScreenState extends ConsumerState<NewSaleScreen> {
           child: Text('No se pudieron cargar los productos: $error'),
         ),
         data: (products) {
-          final items = _buildDraftItems(products);
-          final total = items.fold<double>(0, (sum, i) => sum + i.subtotal);
-          final estimatedProfit =
-              items.fold<double>(0, (sum, i) => sum + i.estimatedProfit);
-
           if (products.isEmpty) {
             return const Center(
               child: Padding(
@@ -190,6 +185,11 @@ class _NewSaleScreenState extends ConsumerState<NewSaleScreen> {
             );
           }
 
+          final items = _buildDraftItems(products);
+          final total = items.fold<double>(0, (sum, i) => sum + i.subtotal);
+          final estimatedProfit =
+              items.fold<double>(0, (sum, i) => sum + i.estimatedProfit);
+
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
             children: [
@@ -199,169 +199,43 @@ class _NewSaleScreenState extends ConsumerState<NewSaleScreen> {
               ),
               const SizedBox(height: 10),
               for (final product in products) ...[
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 10,
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                product.name,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodyMedium
-                                    ?.copyWith(fontWeight: FontWeight.w700),
-                              ),
-                              Text(
-                                '${formatter.format(product.salePrice, symbol: currencySymbol)} · Stock: ${product.stockQuantity} ${product.unitLabel}',
-                                style: Theme.of(context).textTheme.bodySmall,
-                              ),
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: 'Quitar ${product.name}',
-                          onPressed: (_quantities[product.id] ?? 0) > 0
-                              ? () => _changeQty(product.id, -1)
-                              : null,
-                          icon: const Icon(Icons.remove_circle_outline_rounded),
-                        ),
-                        SizedBox(
-                          width: 28,
-                          child: Text(
-                            '${_quantities[product.id] ?? 0}',
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodyMedium
-                                ?.copyWith(fontWeight: FontWeight.w700),
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: 'Agregar ${product.name}',
-                          onPressed: () => _changeQty(product.id, 1),
-                          icon: const Icon(Icons.add_circle_rounded),
-                        ),
-                      ],
-                    ),
+                SaleProductQtyRow(
+                  product: product,
+                  formattedPrice: formatter.format(
+                    product.salePrice,
+                    symbol: currencySymbol,
                   ),
+                  quantity: _quantities[product.id] ?? 0,
+                  onDecrement: (_quantities[product.id] ?? 0) > 0
+                      ? () => _changeQty(product.id, -1)
+                      : null,
+                  onIncrement: () => _changeQty(product.id, 1),
                 ),
                 const SizedBox(height: 8),
               ],
               const SizedBox(height: 12),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SegmentedButton<SaleType>(
-                        segments: const [
-                          ButtonSegment(
-                            value: SaleType.contado,
-                            label: Text('Contado'),
-                          ),
-                          ButtonSegment(
-                            value: SaleType.fiado,
-                            label: Text('Fiado'),
-                          ),
-                        ],
-                        selected: {_saleType},
-                        onSelectionChanged: (selection) {
-                          setState(() {
-                            _saleType = selection.first;
-                            _formError = null;
-                          });
-                        },
-                      ),
-                      const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 8,
-                        children: [
-                          for (final method in PaymentMethod.values)
-                            ChoiceChip(
-                              label: Text(method.label),
-                              selected: _paymentMethod == method,
-                              onSelected: (_) =>
-                                  setState(() => _paymentMethod = method),
-                            ),
-                        ],
-                      ),
-                      if (_saleType == SaleType.fiado) ...[
-                        const SizedBox(height: 14),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              'Cliente',
-                              style: Theme.of(context).textTheme.bodyMedium,
-                            ),
-                            TextButton(
-                              onPressed: () => setState(() {
-                                _creatingCustomer = !_creatingCustomer;
-                                _formError = null;
-                              }),
-                              child: Text(
-                                _creatingCustomer
-                                    ? 'Elegir existente'
-                                    : '+ Nuevo cliente',
-                              ),
-                            ),
-                          ],
-                        ),
-                        if (_creatingCustomer || customers.isEmpty)
-                          TextField(
-                            controller: _newCustomerController,
-                            textCapitalization: TextCapitalization.words,
-                            decoration: const InputDecoration(
-                              labelText: 'Nombre del cliente',
-                              hintText: 'Ej. Carlos Pérez',
-                            ),
-                          )
-                        else
-                          DropdownButtonFormField<int?>(
-                            initialValue: _selectedCustomerId,
-                            decoration:
-                                const InputDecoration(labelText: 'Selecciona'),
-                            items: [
-                              for (final c in customers)
-                                DropdownMenuItem<int?>(
-                                  value: c.id,
-                                  child: Text(c.name),
-                                ),
-                            ],
-                            onChanged: (value) =>
-                                setState(() => _selectedCustomerId = value),
-                          ),
-                        const SizedBox(height: 12),
-                        TextField(
-                          controller: _initialPaymentController,
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          decoration: InputDecoration(
-                            labelText: 'Pago inicial ($currencySymbol)',
-                            helperText: 'Déjalo en 0 si todo queda fiado.',
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 12),
-                      TextField(
-                        controller: _noteController,
-                        decoration: const InputDecoration(
-                          labelText: 'Nota (opcional)',
-                          hintText: 'Ej. Entregado en puerta',
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+              SaleCheckoutCard(
+                saleType: _saleType,
+                paymentMethod: _paymentMethod,
+                customers: customers,
+                selectedCustomerId: _selectedCustomerId,
+                creatingCustomer: _creatingCustomer,
+                currencySymbol: currencySymbol,
+                newCustomerController: _newCustomerController,
+                initialPaymentController: _initialPaymentController,
+                noteController: _noteController,
+                onSaleTypeChanged: (next) => setState(() {
+                  _saleType = next;
+                  _formError = null;
+                }),
+                onPaymentMethodChanged: (next) =>
+                    setState(() => _paymentMethod = next),
+                onToggleCreatingCustomer: () => setState(() {
+                  _creatingCustomer = !_creatingCustomer;
+                  _formError = null;
+                }),
+                onCustomerSelected: (id) =>
+                    setState(() => _selectedCustomerId = id),
               ),
               const SizedBox(height: 16),
               if (_formError != null) ...[
@@ -417,7 +291,9 @@ class _NewSaleScreenState extends ConsumerState<NewSaleScreen> {
                       ),
                       const SizedBox(height: 14),
                       FilledButton(
-                        onPressed: _saving ? null : () => _submit(products),
+                        onPressed: _saving
+                            ? null
+                            : () => _submit(products, customers),
                         child: Text(
                           _saleType == SaleType.fiado
                               ? 'Registrar fiado'
