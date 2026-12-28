@@ -9,14 +9,20 @@ mode=${1:-enroll}
 repo=RengiCodeMaster/NEGOCIOS-JM
 alias=negocios-jm
 case "$mode" in
-  enroll)
+  enroll|manual)
     [[ -t 0 && ${CODESPACES:-} == true ]] || { echo 'Usa una terminal privada de Codespaces.' >&2; exit 1; }
     directory="$HOME/negocios-jm-firma"
-    names=$(gh secret list --repo "$repo" --env produccion --json name --jq '.[].name')
-    variables=$(gh variable list --repo "$repo" --env produccion --json name --jq '.[].name')
-    if grep -q '^ANDROID_' <<<"$names" || grep -q '^ANDROID_CERT_SHA256$' <<<"$variables"; then
-      echo 'Ya hay configuración de firma. No se sustituirá.' >&2
-      exit 1
+    if [[ "$mode" == enroll ]]; then
+      names=$(gh secret list --repo "$repo" --env produccion --json name --jq '.[].name')
+      variables=$(gh variable list --repo "$repo" --env produccion --json name --jq '.[].name')
+      if grep -q '^ANDROID_' <<<"$names" || grep -q '^ANDROID_CERT_SHA256$' <<<"$variables"; then
+        echo 'Ya hay configuración de firma. No se sustituirá.' >&2
+        exit 1
+      fi
+    else
+      echo 'Solo para la primera firma. Comprueba que no hay firma anterior ni secretos de Android.'
+      read -rp 'Escribe CREAR para confirmar: ' answer
+      [[ "$answer" == CREAR ]] || exit 1
     fi
     read -rsp 'Contraseña única del respaldo (mínimo 24 caracteres aleatorios): ' ANDROID_KEYSTORE_PASSWORD
     echo
@@ -46,7 +52,13 @@ fingerprint() {
 }
 cert=$(fingerprint "$store")
 echo "Certificado SHA-256: $cert"
-[[ "$mode" == enroll ]] || exit 0
+[[ "$mode" != test ]] || exit 0
+if [[ "$mode" == manual ]]; then
+  # Este archivo codifica el PKCS12 cifrado y se guarda fuera del repositorio.
+  base64 -w0 "$store" > "$directory/ANDROID_KEYSTORE_BASE64.txt"
+  printf '%s\n' "$cert" > "$directory/ANDROID_CERT_SHA256.txt"
+  echo "En Archivo → Abrir carpeta, elige $directory en otra ventana."
+fi
 echo "Descarga el archivo cifrado $store desde Codespaces."
 echo "Guarda la contraseña por separado. Vuelve a cargar la copia en $directory/copia.p12."
 read -rp 'Pulsa Intro para verificar la copia y registrar la firma. ' _
@@ -54,7 +66,12 @@ cmp -s "$store" "$directory/copia.p12" && [[ $(fingerprint "$directory/copia.p12
   echo 'La copia no coincide. No se registraron secretos.' >&2
   exit 1
 }
-# No escribir secretos en argumentos de procesos, archivos de texto ni registros.
+if [[ "$mode" == manual ]]; then
+  unset ANDROID_KEYSTORE_PASSWORD
+  echo 'Copia verificada. Registra los cuatro secretos y la huella en el entorno produccion según docs/runbook.md.'
+  exit 0
+fi
+# No escribir contraseñas en argumentos de procesos, archivos de texto ni registros.
 target=(--repo "$repo" --env produccion)
 names=$(gh secret list "${target[@]}" --json name --jq '.[].name')
 variables=$(gh variable list "${target[@]}" --json name --jq '.[].name')

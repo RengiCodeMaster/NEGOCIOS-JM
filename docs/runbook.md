@@ -44,6 +44,20 @@ El propietario configura el entorno `produccion` de GitHub Actions, restringido 
 3. Verificar la presencia de los cuatro secretos del plan y la variable `ANDROID_CERT_SHA256` en el entorno. Eliminar el Codespace temporal tras verificar la copia. Si el alta se interrumpe, conservar la misma identidad, revisar lo registrado y completar solo los campos ausentes. No generar otra clave.
 4. Para recuperar, abrir la copia en un entorno privado con `keytool -list -v -storetype PKCS12 -keystore negocios-jm.p12 -alias negocios-jm`. Comparar la huella con la guardada y el último APK oficial. Si coinciden, restaurar por entrada estándar del CLI la copia en base64, el alias y las dos contraseñas en el entorno protegido. No enviar archivos privados a Actions como artefactos.
 
+### Alta sin permisos de administración desde Codespaces
+
+Si el CLI responde 403 antes del alta, no amplíes sus permisos. Comprueba en Settings → Environments → produccion que no hay identidad anterior. El propietario ejecuta `bash scripts/create-signing-key.sh manual` en la terminal privada, verifica el respaldo como en el paso 2 y registra estos datos directamente en ese entorno con su sesión de GitHub.
+
+| Tipo | Nombre | Origen |
+| --- | --- | --- |
+| Secreto | ANDROID_KEYSTORE_BASE64 | Contenido de `ANDROID_KEYSTORE_BASE64.txt` del directorio privado |
+| Secreto | ANDROID_KEY_ALIAS | `negocios-jm` |
+| Secreto | ANDROID_KEYSTORE_PASSWORD | Contraseña elegida en la terminal privada |
+| Secreto | ANDROID_KEY_PASSWORD | Misma contraseña del PKCS12 |
+| Variable | ANDROID_CERT_SHA256 | Contenido de `ANDROID_CERT_SHA256.txt` |
+
+El archivo base64 contiene la clave cifrada. No lo compartas en chats ni lo subas a Git. Conserva el PKCS12 verificado y la contraseña por separado, limpia el portapapeles y elimina el Codespace temporal al terminar. Si la copia falla, recupera el archivo original antes de borrar la terminal.
+
 ### Entrega 1.0.0+2
 
 1. Confirmar el QA independiente de los ocho cortes y el informe de seguridad autorizado. Verificar la [lista de producción](produccion.md) y la autorización del dueño para esa versión. Un resultado verde de CI por sí solo no habilita la entrega.
