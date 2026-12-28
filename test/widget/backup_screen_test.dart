@@ -40,6 +40,14 @@ void main() {
     );
     Future<void> tap(String label) async {
       await tester.tap(find.text(label));
+      // The indeterminate progress bar keeps animating behind the dialog.
+      if (label == 'Restaurar respaldo' && !backup.invalid) {
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.byType(AlertDialog), findsOneWidget);
+        expect(backup.restored, isFalse);
+        return;
+      }
       await tester.pumpAndSettle();
     }
 
