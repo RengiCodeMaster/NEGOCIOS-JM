@@ -688,7 +688,7 @@ class _ProductFormSheetState extends ConsumerState<_ProductFormSheet> {
             const SizedBox(height: 12),
             if (widget.categories.isNotEmpty) ...[
               DropdownButtonFormField<int?>(
-                value: _categoryId,
+                initialValue: _categoryId,
                 decoration: const InputDecoration(labelText: 'Categoría'),
                 items: [
                   const DropdownMenuItem<int?>(

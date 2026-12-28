@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:drift/drift.dart';
 import 'package:negocios_jm/core/database/app_database.dart';
 import 'package:negocios_jm/features/dashboard/domain/dashboard_repository.dart';
 import 'package:negocios_jm/features/dashboard/domain/dashboard_summary.dart';
