@@ -64,12 +64,60 @@ class StockMovementEntries extends Table {
   DateTimeColumn get createdAt => dateTime()();
 }
 
+/// Clientes para ventas fiadas y control de cuentas por cobrar.
+class CustomerEntries extends Table {
+  @override
+  String get tableName => 'customers';
+
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text().withLength(min: 1, max: 60)();
+  TextColumn get phone => text().nullable()();
+  BoolColumn get isActive => boolean().withDefault(const Constant(true))();
+  DateTimeColumn get createdAt => dateTime()();
+}
+
+/// Cabecera de ventas (contado o fiado).
+class SaleEntries extends Table {
+  @override
+  String get tableName => 'sales';
+
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get type => text()(); // contado | fiado
+  TextColumn get paymentMethod => text()(); // efectivo | yape_plin | otro
+  IntColumn get customerId =>
+      integer().nullable().references(CustomerEntries, #id)();
+  RealColumn get totalAmount => real()();
+  RealColumn get paidAmount => real()();
+  RealColumn get debtAmount => real()();
+  TextColumn get note => text().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
+}
+
+/// Líneas de venta con copia histórica de costo y precio al momento de vender.
+class SaleItemEntries extends Table {
+  @override
+  String get tableName => 'sale_items';
+
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get saleId => integer().references(SaleEntries, #id)();
+  IntColumn get productId => integer().references(ProductEntries, #id)();
+  TextColumn get productName => text()();
+  TextColumn get unitLabel => text()();
+  RealColumn get unitCostAtSale => real()();
+  RealColumn get salePriceAtSale => real()();
+  IntColumn get quantity => integer()();
+  RealColumn get subtotal => real()();
+}
+
 @DriftDatabase(
   tables: [
     BusinessSettingsEntries,
     CategoryEntries,
     ProductEntries,
     StockMovementEntries,
+    CustomerEntries,
+    SaleEntries,
+    SaleItemEntries,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -79,7 +127,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -100,6 +148,11 @@ class AppDatabase extends _$AppDatabase {
             await m.createTable(categoryEntries);
             await m.createTable(productEntries);
             await m.createTable(stockMovementEntries);
+          }
+          if (from < 3) {
+            await m.createTable(customerEntries);
+            await m.createTable(saleEntries);
+            await m.createTable(saleItemEntries);
           }
         },
         beforeOpen: (details) async {

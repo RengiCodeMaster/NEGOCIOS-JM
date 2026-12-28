@@ -5,6 +5,7 @@ import 'package:negocios_jm/features/catalog/presentation/stock_screen.dart';
 import 'package:negocios_jm/features/dashboard/presentation/dashboard_placeholder_screen.dart';
 import 'package:negocios_jm/features/debts/presentation/debts_placeholder_screen.dart';
 import 'package:negocios_jm/features/finance/presentation/finance_placeholder_screen.dart';
+import 'package:negocios_jm/features/sales/presentation/new_sale_screen.dart';
 import 'package:negocios_jm/features/settings/presentation/settings_providers.dart';
 import 'package:negocios_jm/features/settings/presentation/settings_screen.dart';
 
@@ -44,6 +45,12 @@ class _AppShellState extends ConsumerState<AppShell> {
   void _openSettings() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
+    );
+  }
+
+  void _openNewSale() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const NewSaleScreen()),
     );
   }
 
@@ -116,6 +123,15 @@ class _AppShellState extends ConsumerState<AppShell> {
               ),
             ],
           ),
+          floatingActionButton: _selectedIndex == 1
+              ? null
+              : FloatingActionButton.extended(
+                  onPressed: _openNewSale,
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: AppColors.onPrimary,
+                  icon: const Icon(Icons.point_of_sale_rounded),
+                  label: const Text('Vender'),
+                ),
           bottomNavigationBar: isWide
               ? null
               : NavigationBar(
