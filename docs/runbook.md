@@ -35,9 +35,21 @@
 
 ## Despliegue
 
-1. Confirmar que el código pasó `bash scripts/verify.sh --release`, `bash scripts/security-scan.sh` y el QA/pentest correspondiente.
-2. Incrementar versión y `versionCode` en `pubspec.yaml` y compilar el APK de producción: `flutter build apk --release` (firmado con el keystore del proyecto; nunca subir el keystore al repositorio).
-3. Instalar `build/app/outputs/flutter-apk/app-release.apk` en un teléfono de prueba y verificar arranque offline (modo avión), creación de venta, fiado, abono, gasto y respaldo/restauración.
+### Custodia de la firma
+
+El propietario configura el entorno `produccion` de GitHub Actions, restringido a la rama `main` y con aprobación de despliegue. Verificar la disponibilidad de estas protecciones antes de registrar secretos. Sin protección, detener la configuración. La CI habitual solo usa una clave de ensayo que se descarta.
+
+1. Comprobar que no existe otra identidad de producción, incluso en copias anteriores. Para la primera alta usar una terminal privada de un Codespace temporal de confianza con Java 17 y GitHub CLI autorizado para administrar los secretos y variables del entorno. Revisar el script y ejecutar `bash scripts/create-signing-key.sh enroll` una sola vez. No incluir contraseñas en el chat, comandos, entradas de Actions o Git.
+2. Guardar la contraseña aleatoria en el gestor del dueño. El almacén PKCS12 usa la misma contraseña para la clave y el archivo. Descargar `~/negocios-jm-firma/negocios-jm.p12` a una ubicación protegida independiente de GitHub. Volver a cargar esa copia como `~/negocios-jm-firma/copia.p12` para verificar su contenido antes de continuar. Guardar por separado la huella pública SHA-256.
+3. Verificar la presencia de los cuatro secretos del plan y la variable `ANDROID_CERT_SHA256` en el entorno. Eliminar el Codespace temporal tras verificar la copia. Si el alta se interrumpe, conservar la misma identidad, revisar lo registrado y completar solo los campos ausentes. No generar otra clave.
+4. Para recuperar, abrir la copia en un entorno privado con `keytool -list -v -storetype PKCS12 -keystore negocios-jm.p12 -alias negocios-jm`. Comparar la huella con la guardada y el último APK oficial. Si coinciden, restaurar por entrada estándar del CLI la copia en base64, el alias y las dos contraseñas en el entorno protegido. No enviar archivos privados a Actions como artefactos.
+
+### Entrega 1.0.0+2
+
+1. Confirmar el QA independiente de los ocho cortes y el informe de seguridad autorizado. Verificar la [lista de producción](produccion.md) y la autorización del dueño para esa versión. Un resultado verde de CI por sí solo no habilita la entrega.
+2. En Actions → Generar APK oficial → Run workflow elegir `main` e indicar el SHA completo aprobado. Se exige el cierre de los cortes, la CI con `bash scripts/security-scan.sh` y `bash scripts/verify.sh --release`. La preparación de Flutter se ejecuta después de verificar el checkout limpio. Gradle genera el APK sin firmar. Aprobar el entorno solo tras comprobar las evidencias de esa revisión. Otro ejecutor verifica el binario, firma y comprueba certificado, versión, paquete y alineación.
+3. Descargar el artefacto `Negocios-JM-v1.0.0` con el APK y su SHA-256. El artefacto intermedio sin firma no es instalable. No se publica en Google Play ni se crea un GitHub Release.
+4. En un teléfono de prueba verificar instalación limpia, actualización desde una versión con la misma firma, arranque en modo avión, venta, fiado, abono, gasto y respaldo/restauración. La firma de depuración es distinta. Antes de retirar una instalación de prueba con datos, exportar y validar un respaldo fuera del dispositivo. No distribuir si falla alguna comprobación.
 
 ## Operación y reversión
 

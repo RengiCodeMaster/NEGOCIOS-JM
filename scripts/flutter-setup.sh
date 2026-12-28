@@ -8,6 +8,17 @@ if [[ ! -d android ]]; then
   trap 'rm -rf "$scaffold_dir"' EXIT
   flutter create --platforms=android --org=com.jmsolutions --project-name=negocios_jm "$scaffold_dir" >/dev/null
   cp -r "$scaffold_dir/android" ./android
+  # Flutter crea release con la clave de debug. La firma se aplica en
+  # un trabajo independiente, después de validar el APK sin firmar.
+  python3 - <<'PY'
+from pathlib import Path
+gradle = Path("android/app/build.gradle.kts")
+source = gradle.read_text(encoding="utf-8")
+debug = 'signingConfig = signingConfigs.getByName("debug")'
+if source.count(debug) != 1:
+    raise SystemExit("Revisar plantilla Android: no se pudo aislar la firma de release")
+gradle.write_text(source.replace(debug, "signingConfig = null"), encoding="utf-8")
+PY
 fi
 
 # Instala iconos de lanzador (legacy + adaptive Android 8+) y nombre visible del APK.

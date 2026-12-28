@@ -52,7 +52,8 @@ check_architecture() {
 
 # El hook, la CI y la versión comparten la verificación del proyecto.
 if (( ${#project_verify[@]} )); then
-  if [[ $mode == --ci ]] && (( ${#project_setup[@]} )); then
+  # En Actions la entrega parte del checkout limpio ya verificado arriba.
+  if [[ $mode == --ci || ($mode == --release && ${GITHUB_ACTIONS:-} == true) ]] && (( ${#project_setup[@]} )); then
     "${project_setup[@]}"
   fi
   check_architecture

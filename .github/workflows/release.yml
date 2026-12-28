@@ -1,0 +1,99 @@
+name: Generar APK oficial
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: SHA completo de main autorizado para generar la versión 1.0.0
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: produccion-android
+  cancel-in-progress: false
+
+jobs:
+  requirements:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Comprobar versión exacta y cierre de los ocho cortes
+        env:
+          REQUESTED: ${{ inputs.commit }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF" == refs/heads/main && "$REQUESTED" == "$GITHUB_SHA" ]]
+          python3 scripts/verify_cuts.py --release
+          for id in 01 02 03 04 05 06 07 08; do
+            grep -Eq "^\| $id \| [^|]+ \| [^|]+ \| listo \|" docs/specs/index.md
+          done
+
+  checks:
+    needs: requirements
+    uses: ./.github/workflows/ci.yml
+
+  compile:
+    needs: checks
+    runs-on: ubuntu-24.04
+    outputs:
+      checksum: ${{ steps.build.outputs.checksum }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
+        with:
+          channel: stable
+          cache: false
+      - run: bash scripts/verify.sh --release
+      - id: build
+        run: |
+          bash scripts/build-unsigned.sh
+          echo "checksum=$(sha256sum unsigned.apk | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: interno-sin-firma-${{ github.run_id }}
+          path: unsigned.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  sign:
+    needs: compile
+    runs-on: ubuntu-24.04
+    environment: produccion
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53
+        with:
+          name: interno-sin-firma-${{ github.run_id }}
+      - name: Verificar el binario de la compilación
+        env:
+          EXPECTED: ${{ needs.compile.outputs.checksum }}
+        run: echo "$EXPECTED  unsigned.apk" | sha256sum --check
+      - name: Firmar y verificar el certificado y la versión
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_CERT_SHA256: ${{ vars.ANDROID_CERT_SHA256 }}
+        run: bash scripts/verify-signing.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Negocios-JM-v1.0.0
+          path: |
+            dist/Negocios-JM-v1.0.0.apk
+            dist/Negocios-JM-v1.0.0.apk.sha256
+          if-no-files-found: error

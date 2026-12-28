@@ -19,3 +19,4 @@ En QA enlaza la spec por nombre. Mantén las tablas y documenta cada criterio co
 | 05 | Estándar — Finanzas: ingresos extra, gastos y gráfico de anillo | 01 | pendiente | [Spec](05-finanzas-gastos.md) |
 | 06 | Estándar — Resumen de ganancias, gráficos comparativos y alertas | 03, 04, 05 | pendiente | [Spec](06-resumen-graficos.md) |
 | 07 | Crítico — Respaldo y restauración local de la base de datos | 06 | pendiente | [Spec](07-respaldo-restauracion.md) |
+| 08 | Crítico — Firma digital y generación del APK de producción | 07 | pendiente | [Spec](08-firma-apk-produccion.md) |
