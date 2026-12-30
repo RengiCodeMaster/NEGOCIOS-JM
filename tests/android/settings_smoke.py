@@ -33,15 +33,24 @@ def hierarchy():
 
 
 def find(label, *, exact=False):
+    seen = set()
     for _ in range(8):
         for node in hierarchy():
             labels = [node.get('content-desc', ''), node.get('text', '')]
-            matches = label in labels if exact else any(label in part for part in labels)
+            seen.update(part for part in labels if part)
+            if exact:
+                parts = [line.strip() for part in labels for line in part.splitlines()]
+                matches = label in parts or any(
+                    part.startswith(f'{label}, Tab ') or part.startswith(f'{label}, Pestaña ')
+                    for part in parts
+                )
+            else:
+                matches = any(label in part for part in labels)
             if matches:
                 return node
         time.sleep(1)
     snapshot('error')
-    raise AssertionError(f'Control ausente: {label}')
+    raise AssertionError(f'Control ausente: {label}. Textos visibles: {sorted(seen)!r}')
 
 
 def tap(node):
