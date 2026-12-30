@@ -164,19 +164,32 @@ class ValidatedSaleDraft {
           field: 'quantity',
         );
       }
-      if (item.salePriceAtSale <= 0) {
+      if (!item.salePriceAtSale.isFinite || item.salePriceAtSale <= 0) {
         throw DomainException(
           'El precio de "${item.productName}" debe ser mayor a 0.',
           field: 'salePrice',
         );
       }
-      if (item.unitCostAtSale < 0) {
+      if (!item.unitCostAtSale.isFinite || item.unitCostAtSale < 0) {
         throw DomainException(
           'El costo de "${item.productName}" no puede ser negativo.',
           field: 'unitCost',
         );
       }
       total += item.subtotal;
+    }
+    if (!total.isFinite) {
+      throw const DomainException(
+        'El total de la venta no es válido.',
+        field: 'items',
+      );
+    }
+    total = double.parse(total.toStringAsFixed(2));
+    if (total <= 0) {
+      throw const DomainException(
+        'El total de la venta debe ser mayor a cero.',
+        field: 'items',
+      );
     }
 
     final cleanNote = (note == null || note.trim().isEmpty) ? null : note.trim();
@@ -203,7 +216,7 @@ class ValidatedSaleDraft {
           field: 'initialPayment',
         );
       }
-      if (initialPayment > total + 0.0001) {
+      if (initialPayment > total) {
         throw const DomainException(
           'El pago inicial no puede superar el total de la venta.',
           field: 'initialPayment',
@@ -232,15 +245,16 @@ class ValidatedSaleDraft {
         resolvedNewCustomerPhone = trimmedPhone.isEmpty ? null : trimmedPhone;
       }
 
-      // Si el pago inicial cubre el 100%, se guarda como contado para evitar deuda S/ 0.00.
-      if (initialPayment >= total - 0.0001) {
+      final roundedPayment = double.parse(initialPayment.toStringAsFixed(2));
+      // La condición de fiado usa la misma precisión que el importe guardado.
+      if (roundedPayment == total) {
         effectiveType = SaleType.contado;
         paid = total;
         debt = 0;
       } else {
         effectiveType = SaleType.fiado;
-        paid = initialPayment;
-        debt = total - initialPayment;
+        paid = roundedPayment;
+        debt = total - roundedPayment;
       }
     }
 
@@ -251,8 +265,8 @@ class ValidatedSaleDraft {
       newCustomerName: resolvedNewCustomerName,
       newCustomerPhone: resolvedNewCustomerPhone,
       items: List.unmodifiable(items),
-      totalAmount: double.parse(total.toStringAsFixed(2)),
-      paidAmount: double.parse(paid.toStringAsFixed(2)),
+      totalAmount: total,
+      paidAmount: paid,
       debtAmount: double.parse(debt.toStringAsFixed(2)),
       note: cleanNote,
       createdAt: now ?? DateTime.now(),

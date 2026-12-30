@@ -133,6 +133,41 @@ void main() {
       expect(sale.debtAmount, 0.0);
     });
 
+    test('clasifica la venta según el pago que se guarda en centavos', () {
+      final fullyPaid = ValidatedSaleDraft.validate(
+        requestedType: SaleType.fiado,
+        paymentMethod: PaymentMethod.efectivo,
+        customerId: 1,
+        initialPayment: 9.999,
+        items: [_item(price: 2.0, qty: 5)],
+      );
+      expect(fullyPaid.type, SaleType.contado);
+      expect(fullyPaid.paidAmount, 10);
+      expect(fullyPaid.debtAmount, 0);
+
+      final partial = ValidatedSaleDraft.validate(
+        requestedType: SaleType.fiado,
+        paymentMethod: PaymentMethod.efectivo,
+        customerId: 1,
+        initialPayment: 9.99,
+        items: [_item(price: 2.0, qty: 5)],
+      );
+      expect(partial.type, SaleType.fiado);
+      expect(partial.debtAmount, 0.01);
+      expect(
+        () => ValidatedSaleDraft.validate(
+          requestedType: SaleType.fiado,
+          paymentMethod: PaymentMethod.efectivo,
+          customerId: 1,
+          initialPayment: 10.00005,
+          items: [_item(price: 2.0, qty: 5)],
+        ),
+        throwsA(
+          isA<DomainException>().having((e) => e.field, 'field', 'initialPayment'),
+        ),
+      );
+    });
+
     test('pide confirmación si la cantidad supera el stock disponible', () async {
       final repo = _FakeSalesRepository();
       final useCase = CreateSaleUseCase(repo);

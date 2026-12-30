@@ -226,6 +226,10 @@ void main() {
     expect(theme.appBarTheme.titleTextStyle?.fontFamily, 'Plus Jakarta Sans');
     expect(find.byType(NavigationRail), findsNothing);
     expect(find.text('Mi Negocio'), findsOneWidget);
+    await tester.tap(find.text('Stock'));
+    await tester.pumpAndSettle();
+    expect(find.text('Producto'), findsOneWidget);
+    expect(find.text('Vender'), findsOneWidget);
   });
 
   testWidgets('muestra NavigationRail en pantalla ancha (>= 600 dp)',

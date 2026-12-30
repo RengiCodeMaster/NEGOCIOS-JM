@@ -32,7 +32,7 @@ def hierarchy():
     raise AssertionError('Android no entregó la jerarquía de la pantalla')
 
 
-def find(label, *, exact=False):
+def find(label, *, exact=False, scroll=False):
     seen = set()
     for _ in range(8):
         for node in hierarchy():
@@ -48,6 +48,8 @@ def find(label, *, exact=False):
                 matches = any(label in part for part in labels)
             if matches:
                 return node
+        if scroll:
+            shell('input', 'swipe', '650', '1320', '650', '520', '350')
         time.sleep(1)
     snapshot('error')
     raise AssertionError(f'Control ausente: {label}. Textos visibles: {sorted(seen)!r}')
@@ -172,6 +174,60 @@ def launch():
     time.sleep(1)
 
 
+def check_sales():
+    tap(find('Producto', exact=True))
+    find('Nuevo producto', exact=True)
+    for index, value in [(0, 'Gelatina'), (1, '0.50'), (2, '2.00'), (3, '2')]:
+        edit(index - 6, value)
+    tap(find('Guardar producto', exact=True))
+    find('Gelatina', exact=True)
+
+    shell('wm', 'size', '800x1800')
+    tap(find('Vender', exact=True))
+    find('Nueva venta', exact=True)
+    snapshot('ventas-movil')
+    shell('wm', 'size', '1800x1600')
+    tap(find('Confirmar venta', exact=True, scroll=True))
+    find('Agrega al menos un producto')
+    with sqlite_snapshot() as db:
+        assert db.execute('SELECT COUNT(*) FROM sales').fetchone() == (0,)
+    shell('input', 'swipe', '650', '520', '650', '1320', '350')
+    tap(find('Agregar Gelatina', exact=True))
+    snapshot('ventas-tablet')
+    tap(find('Confirmar venta', exact=True, scroll=True))
+    find('Vender', exact=True)
+    with sqlite_snapshot() as db:
+        assert db.execute('SELECT type, total_amount, paid_amount, debt_amount FROM sales').fetchall() == [
+            ('contado', 2, 2, 0)
+        ]
+        assert db.execute("SELECT stock_quantity FROM products WHERE name='Gelatina'").fetchone() == (1,)
+
+    tap(find('Vender', exact=True))
+    for _ in range(5):
+        tap(find('Agregar Gelatina', exact=True))
+    tap(find('Fiado', exact=True))
+    edit(0, 'Carlos')
+    edit(1, '4.00')
+    tap(find('Registrar fiado', exact=True, scroll=True))
+    find('Stock insuficiente', exact=True)
+    tap(find('Cancelar', exact=True))
+    with sqlite_snapshot() as db:
+        assert db.execute('SELECT COUNT(*) FROM sales').fetchone() == (1,)
+        assert db.execute('SELECT COUNT(*) FROM customers').fetchone() == (0,)
+        assert db.execute("SELECT stock_quantity FROM products WHERE name='Gelatina'").fetchone() == (1,)
+    tap(find('Registrar fiado', exact=True, scroll=True))
+    tap(find('Confirmar igual', exact=True))
+    find('Vender', exact=True)
+    with sqlite_snapshot() as db:
+        assert db.execute(
+            'SELECT sales.type, total_amount, paid_amount, debt_amount, customers.name '
+            'FROM sales JOIN customers ON customers.id=sales.customer_id'
+        ).fetchall() == [('fiado', 10, 4, 6, 'Carlos')]
+        assert db.execute("SELECT stock_quantity FROM products WHERE name='Gelatina'").fetchone() == (0,)
+        assert db.execute('SELECT quantity FROM sale_items ORDER BY id').fetchall() == [(1,), (5,)]
+    print('Ventas en Android OK. Contado, fiado y cancelación confirmados en SQLite.')
+
+
 if __name__ == '__main__':
     if os.environ.get('GITHUB_ACTIONS') != 'true' or shell('getprop', 'ro.kernel.qemu') != '1':
         raise SystemExit('Se requiere un emulador de CI')
@@ -214,3 +270,4 @@ if __name__ == '__main__':
     snapshot('inicio-tablet')
     print('Persistencia tras reinicio en Android OK')
     check_catalog()
+    check_sales()

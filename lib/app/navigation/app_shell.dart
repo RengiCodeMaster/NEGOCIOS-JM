@@ -143,15 +143,17 @@ class _AppShellState extends ConsumerState<AppShell> {
               ),
             ],
           ),
-          floatingActionButton: _selectedIndex == 1
-              ? null
-              : FloatingActionButton.extended(
-                  onPressed: _openNewSale,
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: AppColors.onPrimary,
-                  icon: const Icon(Icons.point_of_sale_rounded),
-                  label: const Text('Vender'),
-                ),
+          floatingActionButtonLocation: _selectedIndex == 1
+              ? FloatingActionButtonLocation.startFloat
+              : FloatingActionButtonLocation.endFloat,
+          floatingActionButton: FloatingActionButton.extended(
+            heroTag: 'nueva-venta',
+            onPressed: _openNewSale,
+            backgroundColor: AppColors.primary,
+            foregroundColor: AppColors.onPrimary,
+            icon: const Icon(Icons.point_of_sale_rounded),
+            label: const Text('Vender'),
+          ),
           bottomNavigationBar: isWide
               ? null
               : NavigationBar(
