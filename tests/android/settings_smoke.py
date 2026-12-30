@@ -207,7 +207,11 @@ def check_sales():
         ]
         assert db.execute("SELECT stock_quantity FROM products WHERE name='Gelatina'").fetchone() == (1,)
 
+    # La confirmación anterior muestra un aviso y desplaza el botón mientras
+    # termina la transición. Esperar antes de volver a abrir Nueva venta.
+    time.sleep(5)
     tap(find('Vender', exact=True))
+    find('Nueva venta', exact=True)
     for _ in range(5):
         tap(find('Agregar Gelatina', exact=True))
     tap(find('Fiado', exact=True))
