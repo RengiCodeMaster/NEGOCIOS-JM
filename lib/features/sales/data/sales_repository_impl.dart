@@ -66,7 +66,7 @@ class SalesRepositoryImpl implements SalesRepository {
           );
         }
 
-        final subtotal = double.parse(item.subtotal.toStringAsFixed(2));
+        final subtotal = item.subtotal;
         final itemId = await _db.into(_db.saleItemEntries).insert(
               SaleItemEntriesCompanion.insert(
                 saleId: saleId,

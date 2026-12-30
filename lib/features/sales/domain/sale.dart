@@ -90,7 +90,8 @@ class SaleItemDraft {
   final int availableStock;
   final int quantity;
 
-  double get subtotal => salePriceAtSale * quantity;
+  double get subtotal =>
+      double.parse((salePriceAtSale * quantity).toStringAsFixed(2));
   double get estimatedProfit => (salePriceAtSale - unitCostAtSale) * quantity;
   bool get exceedsStock => quantity > availableStock;
 }

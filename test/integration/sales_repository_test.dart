@@ -150,6 +150,45 @@ void main() {
     }
   });
 
+  test('el total guardado coincide con los subtotales de líneas redondeados',
+      () async {
+    final items = <SaleItemDraft>[];
+    for (final name in ['Chupete', 'Gelatina']) {
+      final product = await catalogRepo.createProduct(
+        Product.validateDraft(
+          name: name,
+          unitCost: 0,
+          salePrice: 0.014,
+          unitLabel: 'u.',
+          stockQuantity: 10,
+        ),
+      );
+      items.add(
+        SaleItemDraft(
+          productId: product.id,
+          productName: name,
+          unitLabel: product.unitLabel,
+          unitCostAtSale: product.unitCost,
+          salePriceAtSale: product.salePrice,
+          availableStock: 10,
+          quantity: 1,
+        ),
+      );
+    }
+    final sale = await salesRepo.createSale(
+      ValidatedSaleDraft.validate(
+        requestedType: SaleType.contado,
+        paymentMethod: PaymentMethod.efectivo,
+        items: items,
+      ),
+    );
+    final stored = (await salesRepo.getSaleById(sale.id))!;
+    expect(stored.totalAmount, 0.02);
+    expect(stored.paidAmount, 0.02);
+    expect(stored.items.map((item) => item.subtotal), [0.01, 0.01]);
+    expect(stored.items.map((item) => item.salePriceAtSale), [0.014, 0.014]);
+  });
+
   test('rechaza ventas inválidas sin modificar ninguna fila', () async {
     final p = await catalogRepo.createProduct(
       Product.validateDraft(

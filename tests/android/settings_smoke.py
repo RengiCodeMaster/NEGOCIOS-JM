@@ -175,6 +175,8 @@ def launch():
 
 
 def check_sales():
+    # El caso anterior termina con el filtro de categoría activo.
+    tap(find('Todos ('))
     tap(find('Producto', exact=True))
     find('Nuevo producto', exact=True)
     for index, value in [(0, 'Gelatina'), (1, '0.50'), (2, '2.00'), (3, '2')]:
@@ -183,6 +185,9 @@ def check_sales():
     find('Gelatina', exact=True)
 
     shell('wm', 'size', '800x1800')
+    find('Vender', exact=True)
+    find('Producto', exact=True)
+    snapshot('stock-con-venta-movil')
     tap(find('Vender', exact=True))
     find('Nueva venta', exact=True)
     snapshot('ventas-movil')
@@ -208,8 +213,10 @@ def check_sales():
     tap(find('Fiado', exact=True))
     edit(0, 'Carlos')
     edit(1, '4.00')
+    snapshot('ventas-fiado-tablet')
     tap(find('Registrar fiado', exact=True, scroll=True))
     find('Stock insuficiente', exact=True)
+    snapshot('ventas-stock-insuficiente')
     tap(find('Cancelar', exact=True))
     with sqlite_snapshot() as db:
         assert db.execute('SELECT COUNT(*) FROM sales').fetchone() == (1,)
