@@ -155,7 +155,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           hintText: '5',
                           errorText: _thresholdError,
                           helperText:
-                              'Te avisaremos cuando un producto tenga esta cantidad o menos.',
+                              'Avisa con esta cantidad o menos.',
+                          helperMaxLines: 2,
                         ),
                       ),
                       const SizedBox(height: 20),

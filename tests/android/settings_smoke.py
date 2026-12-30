@@ -99,6 +99,7 @@ if __name__ == '__main__':
     check_settings(initial)
     tap(find('Ajustes del negocio'))
     find('Guardar cambios')
+    find('Avisa con esta cantidad o menos.')
     snapshot('ajustes')
     for field, bad, error, good in [
         (0, '', 'Escribe el nombre', 'Chupetes Maria'),
