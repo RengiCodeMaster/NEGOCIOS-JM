@@ -1,19 +1,19 @@
 # QA del corte 02 — Catálogo de productos y control de stock
 
 - **Spec** — [02-catalogo-stock.md](02-catalogo-stock.md)
-- **Entorno** — Windows con Python 3 y registros de GitHub Actions del commit `94f6459ee37b80c6d251dd0c5355158ffd774cb6` · subagente independiente qa_catalogo · 03ac94054543f306bc7cf70e18a6f663bce96fded918b22ed19b7dd679e77384 · 53e0a084dd963fb0c35be5463bc7bab907b73435c7d8f8b046231c125c946f61
+- **Entorno** — Windows con Python 3, GitHub Actions y emulador Android del commit `d4fbc32fa03ccd3be5f18ec1c58d1d08f49e6d72` · subagente independiente qa_catalogo · 31a76f522a5a4de4ce5ed3d8b1188d2eec7a6c0c9bda0947a59d5b87eddd7431 · 53e0a084dd963fb0c35be5463bc7bab907b73435c7d8f8b046231c125c946f61
 
 ## Criterios de aceptación
 
 | Criterio | Resultado | Evidencia observada |
 | --- | --- | --- |
-| CA-01 | FAIL | Revisé `AppDatabase.onUpgrade`. La rama `from < 2` crea las tres tablas de catálogo y la versión acumulada declara `schemaVersion = 5`. Las pruebas de catálogo arrancan con SQLite vacío. Falta abrir una base v1 con valores de negocio propios y comprobar las tablas nuevas y la configuración conservada. [Código de migración](../../lib/core/database/app_database.dart#L159). |
-| CA-02 | FAIL | En SQLite pasó el alta de «Chupete de fresa» a costo 0.50, precio 1.50 y stock 20, con una entrada de +20. La prueba unitaria comprueba margen 1.00. El widget parte de productos precargados y comprueba la presencia del medidor. Falta ejercer el formulario y comprobar que la tarjeta del producto recién guardado muestra `S/ 1.00` y el medidor verde. [Registro de pruebas](https://github.com/RengiCodeMaster/NEGOCIOS-JM/actions/runs/52676581222/job/163020247026). |
-| CA-03 | FAIL | Pasaron los rechazos de costo negativo, precio cero, stock negativo y categoría vacía o duplicada por mayúsculas. Las pruebas usan dominio o un repositorio simulado. El código valida también nombre vacío y enlaza los mensajes en español a los campos. Falta comprobar desde el formulario cada error requerido y comparar las filas SQLite antes y después de los intentos de alta o edición. [Pruebas y registros](https://github.com/RengiCodeMaster/NEGOCIOS-JM/actions/runs/52676581222/job/163020247026). |
-| CA-04 | FAIL | Dominio comprobó 10 → 25 → 20 y rechazo de −25, con saldo final 20 en un repositorio simulado. SQLite verificó el saldo final 20 y tres movimientos tras las dos operaciones válidas. Falta comprobar el rechazo en SQLite y comparar stock e historial antes y después. La edición directa de «Stock actual» escribe la cantidad sin insertar movimiento. [Repositorio](../../lib/features/catalog/data/catalog_repository_impl.dart#L115). |
-| CA-05 | FAIL | El widget comprobó que «Stock bajo (1)» conserva el producto con 3 unidades y oculta el de 20, con umbral general 5. No ejerció cantidad 0, igualdad con el umbral ni colores. En 0 el medidor asigna ancho cero al relleno vino y deja visible el fondo rosado `#FBE9E9`. Falta verificar el estado visual de agotado. [Medidor](../../lib/core/widgets/stock_level_meter.dart#L16). |
-| CA-06 | FAIL | SQLite confirmó que la fila archivada sigue existiendo y tiene `isActive = false`. El repositorio filtra la lista activa por ese campo. Falta ejercer la confirmación, observar la desaparición de la tarjeta y volver a leer los movimientos después de archivar. [Prueba de SQLite](../../test/integration/catalog_repository_test.dart). |
-| CA-07 | PASS | `python scripts/check_layers.py` y `python scripts/check_placement.py` devolvieron 0 localmente. `bash scripts/verify.sh --ci` ejecutó los dos controles y pasó las cuatro pruebas unitarias, las dos de SQLite y la de widgets del catálogo. [CI del commit revisado](https://github.com/RengiCodeMaster/NEGOCIOS-JM/actions/runs/52676581222/job/163020247026). |
+| CA-01 | PASS | La prueba configuró una SQLite v1 con `PRAGMA user_version = 1` y «Negocio histórico», USD y umbral 7. Al abrirla con Drift comprobó los tres valores intactos y las consultas a `categories`, `products` y `stock_movements`. La base quedó en la versión acumulada 5, que incluye el paso 1 → 2. [Prueba](../../test/integration/catalog_repository_test.dart#L22), [registro](https://github.com/RengiCodeMaster/NEGOCIOS-JM/actions/runs/52683842290/job/163044125024). |
+| CA-02 | PASS | En Android se creó «Chupete de fresa» desde Stock con costo 0.50, precio 1.50 y stock 20. La lectura SQLite confirmó el producto activo y el movimiento `entrada` de +20. Abrí `catalogo-alta.png` del mismo trabajo. La tarjeta muestra «Ganas USD 1,00 / u.» con la moneda configurada y el medidor verde. [Registro Android](https://github.com/RengiCodeMaster/NEGOCIOS-JM/actions/runs/52683842290/job/163047568621), [captura](https://github.com/RengiCodeMaster/NEGOCIOS-JM/actions/runs/52683842290/artifacts/18214072650). |
+| CA-03 | FAIL | Pasaron los rechazos de costo negativo, precio cero, stock negativo y categoría vacía o duplicada por mayúsculas en dominio. El código valida también nombre vacío y presenta mensajes en español. Las pruebas del catálogo no ejercen esos rechazos desde Stock ni comparan SQLite antes y después. Las comprobaciones negativas de Android corresponden a Ajustes del negocio. [Pruebas de dominio](../../test/unit/catalog_domain_test.dart), [flujo Android](../../tests/android/settings_smoke.py). |
+| CA-04 | PASS | La prueba de dominio confirmó 10 → 25 → 20 y rechazo de −25. La prueba SQLite comprobó el saldo 20 y tres movimientos antes y después del rechazo. Cambiar la cantidad por edición a 18 generó un cuarto movimiento, `ajuste` de −2, dentro de la transacción que actualiza el producto. [Prueba SQLite](../../test/integration/catalog_repository_test.dart), [resultado en CI](https://github.com/RengiCodeMaster/NEGOCIOS-JM/actions/runs/52683842290/job/163044125024). |
+| CA-05 | FAIL | El widget confirma que «Stock bajo (1)» conserva el producto con 3 unidades y excluye el de 20 con umbral 5. El código ahora pinta toda la pista vino con cantidad 0 y usa ámbar para cantidad positiva ≤ al umbral. Falta evidencia en ejecución con producto exactamente en el umbral y producto agotado, ambos incluidos en «Stock bajo», y confirmación de sus dos colores. [Prueba de widget](../../test/widget/stock_screen_test.dart), [medidor](../../lib/core/widgets/stock_level_meter.dart). |
+| CA-06 | PASS | En Android se abrió el menú, se confirmó «Archivar» y apareció «Aún no tienes productos registrados.» SQLite mantuvo la fila con 20 unidades, `is_active = 0` y la entrada de +20. La prueba SQLite también volvió a leer los cuatro movimientos de su caso después de archivar. [Registro Android](https://github.com/RengiCodeMaster/NEGOCIOS-JM/actions/runs/52683842290/job/163047568621). |
+| CA-07 | PASS | Ambos controles Python devolvieron 0 localmente y en `bash scripts/verify.sh --ci`. Pasaron las cuatro pruebas unitarias, las tres de integración SQLite y la de widget de catálogo. El paso adicional finalizó con 20 pruebas de integración aprobadas del proyecto. [Registro de CI](https://github.com/RengiCodeMaster/NEGOCIOS-JM/actions/runs/52683842290/job/163044125024). |
 
 ## Pruebas en navegador
 
@@ -23,7 +23,7 @@
 
 ## Pruebas negativas de permisos
 
-El acceso depende del dispositivo Android. La app usa SQLite local y carece de servidor, sesiones y cuentas remotas.
+La app usa SQLite privado del dispositivo y carece de servidor, sesiones y cuentas remotas.
 
 | Caso | Resultado esperado | Resultado observado | PASS / FAIL |
 | --- | --- | --- | --- |
@@ -33,30 +33,30 @@ El acceso depende del dispositivo Android. La app usa SQLite local y carece de s
 
 ## Bloqueos y comprobaciones que no aplican
 
-- `python3 scripts/verify_cuts.py 02` devolvió las mismas huellas antes y después de revisar. El código local coincide con el SHA de los registros; había cambios documentales de otro corte. `bash scripts/verify.sh` en WSL devolvió `E_ACCESSDENIED`. Git Bash y MSYS2 fallaron al crear el canal de señales (`Win32 error 5`). Los controles Python locales y la verificación completa en CI del mismo SHA sí pasaron.
-- La revisión estática contrastó los tokens del medidor, el uso del tema, el margen lateral de 16 dp y las etiquetas semánticas con el diseño aprobado. La revisión en ejecución queda pendiente en Android vertical de 360–412 dp y en ancho ≥600 dp, incluidos nombres largos, estados de carga, vacío y error, legibilidad, recortes, desplazamiento, foco, teclado y controles táctiles. El trabajo Android solo ejecutó `tests/android/settings_smoke.py`. Flutter y ADB no estaban disponibles localmente. El corte estándar no requiere plan ni seed externo. [Registro Android del SHA](https://github.com/RengiCodeMaster/NEGOCIOS-JM/actions/runs/52676581222/job/163023212141).
-- Las escrituras de catálogo inspeccionadas usan parámetros de Drift. Los casos negativos de validación sobre SQLite y los mensajes de formulario quedan en CA-03 y CA-04. Sesiones, cabeceras HTTP, CORS y CSRF no aplican al flujo local. La comprobación de respuestas y mapas web no aplica a este cliente Android. El escaneo vigente revisó secretos y reportó cero fugas y cero hallazgos de Semgrep. El trabajo ejecutó el control de dependencias configurado por el proyecto. [Registro de seguridad](https://github.com/RengiCodeMaster/NEGOCIOS-JM/actions/runs/52676581222/job/163020247300).
+- La huella de `python3 scripts/verify_cuts.py 02` coincidió antes y después. Git Bash local falló al crear el canal de señales con `Win32 error 5`. Los controles Python se ejecutaron localmente y la CI verificó el mismo SHA con Bash. Drift emitió una advertencia por dos instancias de `AppDatabase` en la prueba de migración. Sus ejecutores SQLite en memoria son distintos y la prueba pasó.
+- La captura de Stock a 900 dp muestra menú lateral, tipografía del tema, margen y contraste legibles, sin recortes ni solapamientos en el alta revisada. El script recién entra a Stock después de cambiar el tamaño de Android de 800 × 1800 a 1800 × 1600 con densidad 320. Falta revisar Stock en móvil de 360–412 dp, incluidos textos largos, estados relevantes, foco, teclado y controles táctiles. Flutter y ADB siguen ausentes localmente. [Script Android](../../tests/android/settings_smoke.py), [capturas de CI](https://github.com/RengiCodeMaster/NEGOCIOS-JM/actions/runs/52683842290/artifacts/18214072650).
+- Las escrituras revisadas usan parámetros de Drift. La comprobación negativa de cantidades contra SQLite pasó y los negativos de formulario quedan en CA-03. El trabajo de seguridad reportó cero fugas y cero hallazgos de Semgrep y ejecutó el control Pub del proyecto. Sesiones, cabeceras HTTP, CORS, CSRF y mapas web no aplican al flujo Android local. Este corte estándar no requiere plan ni seed externo. [Registro de seguridad](https://github.com/RengiCodeMaster/NEGOCIOS-JM/actions/runs/52683842290/job/163044125418).
 
 ## Hallazgos
 
-- **La edición permite cambiar inventario sin historial, CA-04**
-  1. Partir de un producto activo con 10 unidades y consultar sus movimientos.
-  2. En Stock abrir «Editar», cambiar «Stock actual» a 25 y guardar. Comparar el producto y los movimientos.
-  - **Esperado** — Un cambio de cantidad queda registrado con su delta en la misma transacción que actualiza el saldo.
-  - **Observado** — El formulario permite editar «Stock actual». `SaveProductUseCase` llama a `updateProduct` y este escribe `stockQuantity` sin insertar en `stock_movements`. Se verificó el flujo por lectura de código. [Formulario](../../lib/features/catalog/presentation/widgets/product_form_sheet.dart#L215), [escritura](../../lib/features/catalog/data/catalog_repository_impl.dart#L115).
+- **Validaciones pendientes desde Stock, CA-03**
+  1. Partir de un producto válido y una categoría existente «Chupetes». Leer las filas de catálogo.
+  2. Probar nombre de producto vacío, costo negativo, precio cero y stock negativo al guardar. Intentar también guardar una categoría vacía o «chupetes».
+  - **Esperado** — El formulario muestra el error en español junto al campo y las lecturas SQLite mantienen los mismos productos, categorías y movimientos.
+  - **Observado** — Las pruebas ejecutadas cubren parte de los rechazos antes de escribir, mediante dominio y un repositorio simulado. El flujo de catálogo en el emulador no incluye estos intentos. [Pruebas de dominio](../../test/unit/catalog_domain_test.dart), [flujo Android](../../tests/android/settings_smoke.py).
 
-- **Faltan dos acciones de categoría incluidas en la spec**
-  1. Partir de la categoría «Chupetes» e intentar renombrarla desde Stock.
-  2. Abrir «Nuevo producto» e intentar crear «Gelatinas» desde el formulario.
-  - **Esperado** — La interfaz permite editar categorías y crear una desde el formulario de producto.
-  - **Observado** — Los chips de categorías existentes solo filtran. El diálogo «Nueva categoría» del listado solo crea. El formulario de producto solo selecciona categorías existentes y oculta el selector cuando la lista está vacía. Se verificaron los puntos de entrada por lectura de código. [Pantalla Stock](../../lib/features/catalog/presentation/stock_screen.dart#L128), [formulario](../../lib/features/catalog/presentation/widgets/product_form_sheet.dart#L169).
+- **Estados límite del filtro y del medidor pendientes, CA-05**
+  1. Partir de tres productos activos con umbral 5 y cantidades 0, 5 y 6.
+  2. Seleccionar «Stock bajo» y revisar qué tarjetas aparecen y sus medidores.
+  - **Esperado** — Las cantidades 0 y 5 aparecen con vino y ámbar, respectivamente. La cantidad 6 queda fuera.
+  - **Observado** — La compilación aplica los colores previstos en código. El widget utiliza cantidades 3 y 20 y comprueba el filtro y la presencia del medidor. La captura de Android incluye solo stock suficiente en verde. [Prueba de widget](../../test/widget/stock_screen_test.dart), [captura Android](https://github.com/RengiCodeMaster/NEGOCIOS-JM/actions/runs/52683842290/artifacts/18214072650).
 
-- **Falta probar la actualización con una base v1, CA-01**
-  1. Preparar una base SQLite v1 con un registro `business_settings` que tenga nombre, moneda y umbral distintos de los valores iniciales.
-  2. Abrirla con el `AppDatabase` de la versión revisada y leer el esquema y el registro.
-  - **Esperado** — Existen `categories`, `products` y `stock_movements` y se conservan los valores de v1.
-  - **Observado** — Las dos pruebas SQLite de catálogo ejecutadas parten de `NativeDatabase.memory()` vacío. No encontré un caso que ejercite `onUpgrade` desde v1. [Pruebas de catálogo](../../test/integration/catalog_repository_test.dart).
+- **Casos del informe anterior verificados**
+  1. Revisé la migración desde v1, el cambio de stock por edición y el flujo de categorías.
+  2. Contrasté las pruebas ejecutadas y el registro Android del nuevo commit.
+  - **Esperado** — Se conservan los ajustes históricos, la edición genera un movimiento y la dueña puede crear una categoría desde el formulario y renombrarla desde Stock.
+  - **Observado** — SQLite verificó la migración y el ajuste de edición. Android creó «Dulces» desde el formulario y la renombró a «Chupetes». El filtro actualizado apareció en pantalla y se comprobó el nombre nuevo en SQLite. [Registro Android](https://github.com/RengiCodeMaster/NEGOCIOS-JM/actions/runs/52683842290/job/163047568621).
 
 ## Veredicto
 
-**DEVUELTO** — Pasaron los controles de arquitectura y las pruebas existentes. El cambio de stock directo deja el historial incompleto, faltan las acciones de categoría y quedan sin acreditar la migración desde v1 y el flujo de Stock en Android.
+**DEVUELTO** — CA-03 y CA-05 requieren evidencia adicional. También queda pendiente la revisión visual de Stock en móvil.

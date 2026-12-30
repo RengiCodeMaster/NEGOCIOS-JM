@@ -69,25 +69,30 @@ class ProductCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 10),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  out
-                      ? 'Agotado (0 ${product.unitLabel})'
-                      : '${product.stockQuantity} ${product.unitLabel}${low ? ' · Stock bajo' : ''}',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                ),
-                Text(
-                  'Ganas $formattedProfit / ${product.unitLabel}',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: const Color(0xFF2D6A4F),
-                        fontWeight: FontWeight.w700,
-                      ),
-                ),
-              ],
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                spacing: 12,
+                runSpacing: 4,
+                children: [
+                  Text(
+                    out
+                        ? 'Agotado (0 ${product.unitLabel})'
+                        : '${product.stockQuantity} ${product.unitLabel}${low ? ' · Stock bajo' : ''}',
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                  ),
+                  Text(
+                    'Ganas $formattedProfit / ${product.unitLabel}',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: const Color(0xFF2D6A4F),
+                          fontWeight: FontWeight.w700,
+                        ),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 8),
             StockLevelMeter(
