@@ -80,6 +80,11 @@ class _FakeCatalogRepo implements CatalogRepository {
 void main() {
   testWidgets('muestra productos con StockLevelMeter y filtro Stock bajo',
       (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(400, 1250);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     final products = [
       Product.validateDraft(
         id: 1,
@@ -95,7 +100,15 @@ void main() {
         unitCost: 0.8,
         salePrice: 2.0,
         unitLabel: 'vaso',
-        stockQuantity: 3,
+        stockQuantity: 5,
+      ),
+      Product.validateDraft(
+        id: 3,
+        name: 'Gelatina de uva',
+        unitCost: 0.8,
+        salePrice: 2.0,
+        unitLabel: 'vaso',
+        stockQuantity: 0,
       ),
     ];
 
@@ -112,12 +125,35 @@ void main() {
 
     expect(find.text('Chupete de fresa'), findsOneWidget);
     expect(find.text('Gelatina de fresa'), findsOneWidget);
-    expect(find.byType(StockLevelMeter), findsNWidgets(2));
+    expect(find.byType(StockLevelMeter), findsNWidgets(3));
 
-    await tester.tap(find.text('Stock bajo (1)'));
+    for (final (quantity, color) in [
+      (20, const Color(0xFF2D6A4F)),
+      (5, const Color(0xFFB76E00)),
+      (0, const Color(0xFF9B2C2C)),
+    ]) {
+      final meter = find.byWidgetPredicate(
+        (w) => w is StockLevelMeter && w.quantity == quantity,
+      );
+      expect(
+        find.descendant(
+          of: meter,
+          matching: find.byWidgetPredicate(
+            (w) => w is Container &&
+                (w.color == color ||
+                    (w.decoration is BoxDecoration &&
+                        (w.decoration as BoxDecoration).color == color)),
+          ),
+        ),
+        findsWidgets,
+      );
+    }
+
+    await tester.tap(find.text('Stock bajo (2)'));
     await tester.pumpAndSettle();
 
     expect(find.text('Gelatina de fresa'), findsOneWidget);
+    expect(find.text('Gelatina de uva'), findsOneWidget);
     expect(find.text('Chupete de fresa'), findsNothing);
   });
 }

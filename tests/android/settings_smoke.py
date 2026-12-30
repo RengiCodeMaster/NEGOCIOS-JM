@@ -95,6 +95,8 @@ def check_catalog():
     tap(find('Producto', exact=True))
     find('Nuevo producto')
     tap(find('Nueva categoría', exact=True))
+    tap(find('Guardar', exact=True))
+    find('Escribe un nombre para la categoría.')
     edit(-1, 'Dulces')
     tap(find('Guardar', exact=True))
     for index, value in [(0, 'Chupete de fresa'), (1, '0.50'),
@@ -102,6 +104,19 @@ def check_catalog():
         # El buscador de la pantalla queda debajo de la hoja modal. Usamos
         # el final de la lista, que contiene los seis campos del producto.
         edit(index - 6, value)
+    for index, invalid, message, valid in [
+        (0, '', 'Escribe el nombre del producto.', 'Chupete de fresa'),
+        (1, '-0.50', 'El costo no puede ser negativo.', '0.50'),
+        (2, '0', 'El precio de venta debe ser mayor a 0.', '1.50'),
+        (3, '-1', 'El stock no puede ser negativo.', '20'),
+    ]:
+        edit(index - 6, invalid)
+        tap(find('Guardar producto', exact=True))
+        find(message)
+        with sqlite_snapshot() as db:
+            for table in ['products', 'stock_movements']:
+                assert db.execute('SELECT COUNT(*) FROM ' + table).fetchone() == (0,)
+        edit(index - 6, valid)
     tap(find('Guardar producto', exact=True))
     margin = find('Ganas USD')
     margin_text = margin.get('text', '') + margin.get('content-desc', '')
@@ -115,6 +130,19 @@ def check_catalog():
         assert db.execute('SELECT type, quantity_delta FROM stock_movements').fetchall() == [
             ('entrada', 20)
         ]
+
+    shell('wm', 'size', '800x1800')
+    find('Ganas USD')
+    snapshot('catalogo-movil')
+    shell('wm', 'size', '1800x1600')
+    find('Ganas USD')
+    tap(find('Categoría', exact=True))
+    edit(-1, 'dulces')
+    tap(find('Guardar', exact=True))
+    find('Ya existe una categoría con ese nombre.')
+    with sqlite_snapshot() as db:
+        assert db.execute('SELECT name FROM categories').fetchall() == [('Dulces',)]
+    tap(find('Cancelar', exact=True))
 
     tap(find('Dulces', exact=True))
     tap(find('Editar categoría', exact=True))
