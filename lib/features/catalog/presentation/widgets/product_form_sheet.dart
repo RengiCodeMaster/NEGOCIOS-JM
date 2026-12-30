@@ -4,6 +4,7 @@ import 'package:negocios_jm/core/errors/domain_exception.dart';
 import 'package:negocios_jm/features/catalog/domain/category.dart';
 import 'package:negocios_jm/features/catalog/domain/product.dart';
 import 'package:negocios_jm/features/catalog/presentation/catalog_providers.dart';
+import 'package:negocios_jm/features/catalog/presentation/widgets/stock_dialogs.dart';
 
 class ProductFormSheet extends ConsumerStatefulWidget {
   const ProductFormSheet({
@@ -28,6 +29,7 @@ class _ProductFormSheetState extends ConsumerState<ProductFormSheet> {
   late final TextEditingController _unitController;
   late final TextEditingController _stockController;
   late final TextEditingController _thresholdController;
+  late final List<Category> _categories;
   int? _categoryId;
   bool _saving = false;
 
@@ -55,6 +57,7 @@ class _ProductFormSheetState extends ConsumerState<ProductFormSheet> {
       text: e?.lowStockThreshold?.toString() ?? '',
     );
     _categoryId = e?.categoryId;
+    _categories = [...widget.categories];
   }
 
   @override
@@ -166,8 +169,9 @@ class _ProductFormSheetState extends ConsumerState<ProductFormSheet> {
               ),
             ),
             const SizedBox(height: 12),
-            if (widget.categories.isNotEmpty) ...[
+            if (_categories.isNotEmpty) ...[
               DropdownButtonFormField<int?>(
+                key: ValueKey(_categoryId),
                 initialValue: _categoryId,
                 decoration: const InputDecoration(labelText: 'Categoría'),
                 items: [
@@ -175,13 +179,25 @@ class _ProductFormSheetState extends ConsumerState<ProductFormSheet> {
                     value: null,
                     child: Text('Sin categoría'),
                   ),
-                  for (final c in widget.categories)
+                  for (final c in _categories)
                     DropdownMenuItem<int?>(value: c.id, child: Text(c.name)),
                 ],
                 onChanged: (value) => setState(() => _categoryId = value),
               ),
               const SizedBox(height: 12),
             ],
+            TextButton.icon(
+              onPressed: _saving ? null : () async {
+                final category = await showCategoryDialog(context, ref);
+                if (category == null || !mounted) return;
+                setState(() {
+                  _categories.add(category);
+                  _categoryId = category.id;
+                });
+              },
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('Nueva categoría'),
+            ),
             Row(
               children: [
                 Expanded(

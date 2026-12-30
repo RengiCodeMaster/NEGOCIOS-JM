@@ -113,22 +113,40 @@ class CatalogRepositoryImpl implements CatalogRepository {
   }
 
   @override
-  Future<Product> updateProduct(Product product) async {
-    await (_db.update(_db.productEntries)..where((t) => t.id.equals(product.id)))
-        .write(
-      ProductEntriesCompanion(
-        categoryId: Value(product.categoryId),
-        name: Value(product.name),
-        unitCost: Value(product.unitCost),
-        salePrice: Value(product.salePrice),
-        unitLabel: Value(product.unitLabel),
-        stockQuantity: Value(product.stockQuantity),
-        lowStockThreshold: Value(product.lowStockThreshold),
-        updatedAt: Value(product.updatedAt),
-      ),
-    );
-    return product;
-  }
+  Future<Product> updateProduct(Product product) => _db.transaction(() async {
+        final entry = _db.productEntries;
+        final current = await (_db.select(entry)
+              ..where((t) => t.id.equals(product.id)))
+            .getSingleOrNull();
+        if (current == null) {
+          throw const DomainException('No se encontró el producto.');
+        }
+        final delta = product.stockQuantity - current.stockQuantity;
+        if (delta != 0) {
+          await adjustStock(
+            productId: product.id,
+            type: StockMovementType.ajuste,
+            signedDelta: delta,
+            reason: 'Edición del producto',
+            now: product.updatedAt,
+          );
+        }
+        await (_db.update(entry)..where((t) => t.id.equals(product.id))).write(
+          ProductEntriesCompanion(
+            categoryId: Value(product.categoryId),
+            name: Value(product.name),
+            unitCost: Value(product.unitCost),
+            salePrice: Value(product.salePrice),
+            unitLabel: Value(product.unitLabel),
+            lowStockThreshold: Value(product.lowStockThreshold),
+            updatedAt: Value(product.updatedAt),
+          ),
+        );
+        return _mapProduct(
+          await (_db.select(entry)..where((t) => t.id.equals(product.id)))
+              .getSingle(),
+        );
+      });
 
   @override
   Future<void> archiveProduct(int productId) async {

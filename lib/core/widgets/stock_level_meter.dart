@@ -22,7 +22,7 @@ class StockLevelMeter extends StatelessWidget {
   }
 
   Color _resolveTrackColor() {
-    if (quantity <= 0) return const Color(0xFFFBE9E9);
+    if (quantity <= 0) return const Color(0xFF9B2C2C);
     if (quantity <= lowStockThreshold) return const Color(0xFFFDF2DC);
     return const Color(0xFFE6F2EC);
   }

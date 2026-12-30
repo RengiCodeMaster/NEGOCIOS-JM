@@ -1,26 +1,31 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:negocios_jm/core/errors/domain_exception.dart';
+import 'package:negocios_jm/features/catalog/domain/category.dart';
 import 'package:negocios_jm/features/catalog/domain/product.dart';
 import 'package:negocios_jm/features/catalog/domain/stock_movement.dart';
 import 'package:negocios_jm/features/catalog/presentation/catalog_providers.dart';
 
-Future<void> showNewCategoryDialog(
+Future<Category?> showCategoryDialog(
   BuildContext context,
-  WidgetRef ref,
-) async {
-  final controller = TextEditingController();
+  WidgetRef ref, {
+  Category? existing,
+}) {
+  var name = existing?.name ?? '';
+  var saving = false;
   String? errorText;
 
-  await showDialog<void>(
+  return showDialog<Category>(
     context: context,
     builder: (dialogContext) {
       return StatefulBuilder(
         builder: (context, setDialogState) {
           return AlertDialog(
-            title: const Text('Nueva categoría'),
-            content: TextField(
-              controller: controller,
+            title: Text(existing == null ? 'Nueva categoría' : 'Editar categoría'),
+            content: TextFormField(
+              initialValue: name,
+              onChanged: (value) => name = value,
+              enabled: !saving,
               autofocus: true,
               textCapitalization: TextCapitalization.words,
               decoration: InputDecoration(
@@ -31,20 +36,28 @@ Future<void> showNewCategoryDialog(
             ),
             actions: [
               TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(),
+                onPressed:
+                    saving ? null : () => Navigator.of(dialogContext).pop(),
                 child: const Text('Cancelar'),
               ),
               FilledButton(
-                onPressed: () async {
+                onPressed: saving ? null : () async {
+                  setDialogState(() => saving = true);
                   try {
-                    await ref.read(saveCategoryUseCaseProvider)(
-                      name: controller.text,
+                    final category = await ref.read(saveCategoryUseCaseProvider)(
+                      id: existing?.id,
+                      name: name,
                     );
                     if (dialogContext.mounted) {
-                      Navigator.of(dialogContext).pop();
+                      Navigator.of(dialogContext).pop(category);
                     }
                   } on DomainException catch (error) {
-                    setDialogState(() => errorText = error.message);
+                    if (dialogContext.mounted) {
+                      setDialogState(() {
+                        errorText = error.message;
+                        saving = false;
+                      });
+                    }
                   }
                 },
                 style: FilledButton.styleFrom(minimumSize: const Size(110, 44)),
@@ -56,7 +69,6 @@ Future<void> showNewCategoryDialog(
       );
     },
   );
-  controller.dispose();
 }
 
 Future<void> showAdjustStockDialog(

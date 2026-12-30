@@ -32,10 +32,12 @@ def hierarchy():
     raise AssertionError('Android no entregó la jerarquía de la pantalla')
 
 
-def find(label):
+def find(label, *, exact=False):
     for _ in range(8):
         for node in hierarchy():
-            if label in (node.get('content-desc', '') + node.get('text', '')):
+            labels = [node.get('content-desc', ''), node.get('text', '')]
+            matches = label in labels if exact else any(label in part for part in labels)
+            if matches:
                 return node
         time.sleep(1)
     snapshot('error')
@@ -60,7 +62,7 @@ def edit(index, text):
     time.sleep(0.6)
 
 
-def check_settings(expected):
+def sqlite_snapshot():
     # Copiar también el WAL de la misma sesión en reposo, sin escribir en la app.
     path = 'app_flutter/negocios_jm.sqlite'
     root = Path(os.environ['RUNNER_TEMP']) / ('db-' + str(time.time_ns()))
@@ -68,11 +70,62 @@ def check_settings(expected):
     for suffix in ['', '-wal']:
         if shell('run-as', APP, 'ls', path + suffix, '2>/dev/null', '||', 'true'):
             (root / ('db' + suffix)).write_bytes(adb('exec-out', 'run-as', APP, 'cat', path + suffix))
-    with sqlite3.connect(f'file:{root}/db?mode=ro', uri=True) as db:
+    return sqlite3.connect(f'file:{root}/db?mode=ro', uri=True)
+
+
+def check_settings(expected):
+    with sqlite_snapshot() as db:
         row = db.execute('SELECT business_name, currency_symbol, default_low_stock_threshold '
                          'FROM business_settings WHERE id=1').fetchone()
         assert row == expected, (row, expected)
         print('SQLite OK', row)
+
+
+def check_catalog():
+    tap(find('Stock', exact=True))
+    tap(find('Producto', exact=True))
+    find('Nuevo producto')
+    tap(find('Nueva categoría', exact=True))
+    edit(-1, 'Dulces')
+    tap(find('Guardar', exact=True))
+    for index, value in [(0, 'Chupete de fresa'), (1, '0.50'),
+                         (2, '1.50'), (3, '20')]:
+        # El buscador de la pantalla queda debajo de la hoja modal. Usamos
+        # el final de la lista, que contiene los seis campos del producto.
+        edit(index - 6, value)
+    tap(find('Guardar producto', exact=True))
+    margin = find('Ganas USD')
+    margin_text = margin.get('text', '') + margin.get('content-desc', '')
+    assert re.search(r'Ganas USD 1[.,]00\b', margin_text), margin_text
+    snapshot('catalogo-alta')
+    with sqlite_snapshot() as db:
+        assert db.execute('SELECT name FROM categories').fetchall() == [('Dulces',)]
+        assert db.execute('SELECT name, stock_quantity, is_active FROM products').fetchall() == [
+            ('Chupete de fresa', 20, 1)
+        ]
+        assert db.execute('SELECT type, quantity_delta FROM stock_movements').fetchall() == [
+            ('entrada', 20)
+        ]
+
+    tap(find('Dulces', exact=True))
+    tap(find('Editar categoría', exact=True))
+    edit(-1, 'Chupetes')
+    tap(find('Guardar', exact=True))
+    find('Chupetes', exact=True)
+    tap(find('Más opciones', exact=True))
+    tap(find('Archivar', exact=True))
+    find('Archivar producto', exact=True)
+    tap(find('Archivar', exact=True))
+    find('Aún no tienes productos registrados.')
+    with sqlite_snapshot() as db:
+        assert db.execute('SELECT name FROM categories').fetchall() == [('Chupetes',)]
+        assert db.execute('SELECT name, stock_quantity, is_active FROM products').fetchall() == [
+            ('Chupete de fresa', 20, 0)
+        ]
+        assert db.execute('SELECT type, quantity_delta FROM stock_movements').fetchall() == [
+            ('entrada', 20)
+        ]
+    print('Catálogo en Android OK. Alta, categoría, margen y archivo con historial.')
 
 
 def launch():
@@ -123,3 +176,4 @@ if __name__ == '__main__':
     find('Chupetes Maria')
     snapshot('inicio-tablet')
     print('Persistencia tras reinicio en Android OK')
+    check_catalog()

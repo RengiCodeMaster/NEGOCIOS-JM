@@ -140,8 +140,19 @@ class _StockScreenState extends ConsumerState<StockScreen> {
                     ActionChip(
                       avatar: const Icon(Icons.add_rounded, size: 18),
                       label: const Text('Categoría'),
-                      onPressed: () => showNewCategoryDialog(context, ref),
+                      onPressed: () => showCategoryDialog(context, ref),
                     ),
+                    for (final category in categories)
+                      if (category.id == _selectedCategoryId)
+                        ActionChip(
+                          avatar: const Icon(Icons.edit_outlined, size: 18),
+                          label: const Text('Editar categoría'),
+                          onPressed: () => showCategoryDialog(
+                            context,
+                            ref,
+                            existing: category,
+                          ),
+                        ),
                   ],
                 ),
               ),

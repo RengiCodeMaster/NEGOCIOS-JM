@@ -12,8 +12,8 @@ En QA enlaza la spec por nombre. Mantén las tablas y documenta cada criterio co
 
 | ID | Nombre del corte | Depende de | Estado | Enlace a spec |
 | --- | --- | --- | --- | --- |
-| 01 | Estándar — Base Flutter, SQLite, tema cálido y ajustes del negocio | — | qa | [Spec](01-base-tema-ajustes.md) |
-| 02 | Estándar — Catálogo de productos y control de stock | 01 | pendiente | [Spec](02-catalogo-stock.md) |
+| 01 | Estándar — Base Flutter, SQLite, tema cálido y ajustes del negocio | — | listo | [Spec](01-base-tema-ajustes.md) |
+| 02 | Estándar — Catálogo de productos y control de stock | 01 | en-curso | [Spec](02-catalogo-stock.md) |
 | 03 | Crítico — Ventas al contado y fiadas con descuento atómico de stock | 02 | pendiente | [Spec](03-ventas-contado-fiado.md) |
 | 04 | Crítico — Clientes, cuentas por cobrar (fiados) y abonos | 03 | pendiente | [Spec](04-fiados-abonos.md) |
 | 05 | Estándar — Finanzas: ingresos extra, gastos y gráfico de anillo | 01 | pendiente | [Spec](05-finanzas-gastos.md) |
